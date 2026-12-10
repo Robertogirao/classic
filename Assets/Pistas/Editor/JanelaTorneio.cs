@@ -202,8 +202,14 @@ namespace PistasModulares
                 using (new EditorGUI.DisabledScope(apresentacao.finalAleatorio))
                     apresentacao.animacaoDaCampea = (EstiloDaVitoria)EditorGUILayout.EnumPopup(
                         "Animação da campeã", apresentacao.animacaoDaCampea);
-                apresentacao.idioma = (Torneio.Idioma)EditorGUILayout.Popup(
-                    "Idioma do torneio", (int)apresentacao.idioma, Idiomas);
+                bool idiomaDaPaleta = paleta != null && paleta.Telas.ForcaIngles;
+                using (new EditorGUI.DisabledScope(idiomaDaPaleta))
+                {
+                    Torneio.Idioma exibido = idiomaDaPaleta ? Torneio.Idioma.Ingles : apresentacao.idioma;
+                    var idiomaEscolhido = (Torneio.Idioma)EditorGUILayout.Popup("Idioma do torneio", (int)exibido, Idiomas);
+                    if (!idiomaDaPaleta)
+                        apresentacao.idioma = idiomaEscolhido;
+                }
                 apresentacao.coroa = (Torneio.EstiloDaCoroa)EditorGUILayout.EnumPopup(
                     new GUIContent("Coroa", "Aleatória sorteia uma das seis coroas ao iniciar e usa a escolhida até o fim do torneio."),
                     apresentacao.coroa);
@@ -422,7 +428,7 @@ namespace PistasModulares
                     return;
                 }
 
-                bool inglesDaPaleta = paleta != null && paleta.Telas.interfaceCourtsideLive;
+                bool inglesDaPaleta = paleta != null && paleta.Telas.ForcaIngles;
                 string nomePadrao = inglesDaPaleta || apresentacao.UsaIngles() ? "Marble" : "Bolinha";
                 nomesDaRodada = Enumerable.Range(0, quantidade)
                     .Select(i => i < nomesInformados.Length ? nomesInformados[i] : $"{nomePadrao} {i + 1:00}").ToArray();

@@ -52,8 +52,15 @@ namespace PistasModulares
         private const float LarguraDaColocacaoNoRanking = 34f;
         private const float TamanhoMaximoDoIconeNaEsteira = 70f;
         private const float EspacoNaEsteira = 8f;
-        private static Color DouradoDoPrimeiroLugar => ZappyVisual.UsaCourtsideLive
-            ? InterfaceCourtsideLive.Ciano : new Color32(255, 206, 80, 255);
+        private static Color DouradoDoPrimeiroLugar
+        {
+            get
+            {
+                if (ZappyVisual.UsaGreatHall)
+                    return ZappyVisual.Yellow;
+                return ZappyVisual.UsaCourtsideLive ? InterfaceCourtsideLive.Ciano : new Color32(255, 206, 80, 255);
+            }
+        }
         private static Color FundoDoPrimeiroLugar => ZappyVisual.UsaCourtsideLive
             ? ZappyVisual.Background : new Color32(82, 56, 21, 255);
 
@@ -340,6 +347,7 @@ namespace PistasModulares
         private GUIStyle nomeEmDestaque;
         private GUIStyle nomePequeno;
         private GUIStyle nomeNoGrupo;
+        private GUIStyle colocacaoNoGrupo;
         private GUIStyle etapaNoCanto;
         private GUIStyle classificadasNoCanto;
         private GUIStyle rotuloDaVitoria;
@@ -422,7 +430,7 @@ namespace PistasModulares
         }
 
         private static bool InglesDaPaleta(Apresentacao opcoes) =>
-            opcoes?.paleta != null && opcoes.paleta.Telas.interfaceCourtsideLive;
+            opcoes?.paleta != null && opcoes.paleta.Telas.ForcaIngles;
 
         private Sprite ObterSpriteDaFoto(Texture2D textura)
         {
@@ -940,7 +948,8 @@ namespace PistasModulares
             {
                 DesenharSombraDoZoomDaEliminacao(viewport.size, areaDaSombra, opacidade * 0.22f);
                 anelDoZoomDaEliminacao ??= CriarTexturaCircular("Anel da eliminação", 0.455f);
-                Color realce = Color.Lerp(ZappyVisual.Blue, Color.white, 0.24f);
+                Color corDoFoco = ZappyVisual.UsaGreatHall ? ZappyVisual.Yellow : ZappyVisual.Blue;
+                Color realce = Color.Lerp(corDoFoco, Color.white, 0.24f);
                 GUI.color = PaletaDeCores.ComAlpha(realce, opacidade * 0.92f);
                 GUI.DrawTexture(areaDoAnel, anelDoZoomDaEliminacao);
             }
@@ -1011,6 +1020,8 @@ namespace PistasModulares
                 nomePequeno = Estilo(fonteDosNomes, 11, ZappyVisual.White);
                 nomeNoGrupo = Estilo(fonteDosNomes, 16, ZappyVisual.White);
                 nomeNoGrupo.wordWrap = true;
+                if (ZappyVisual.UsaGreatHall)
+                    colocacaoNoGrupo = Estilo(ZappyVisual.ScoreFont, 12, ZappyVisual.Blue);
                 etapaNoCanto = Estilo(ZappyVisual.HeadingFont, 18, ZappyVisual.White, TextAnchor.MiddleLeft);
                 etapaNoCanto.padding = new RectOffset(13, 6, 0, 0);
                 classificadasNoCanto = Estilo(ZappyVisual.ScoreFont, 15, ZappyVisual.Lavender, TextAnchor.MiddleRight);
@@ -1041,7 +1052,9 @@ namespace PistasModulares
                     ? (textosEmIngles ? "FINAL STAGE" : "ETAPA FINAL")
                     : (textosEmIngles ? $"STAGE {etapa}" : $"ETAPA {etapa}");
                 var areaDaEtapa = new Rect(16f, 10f, 200f, 30f);
-                if (ZappyVisual.UsaCourtsideLive)
+                if (ZappyVisual.UsaGreatHall)
+                    InterfaceGreatHall.DesenharEtapa(areaDaEtapa, etapa, etapa == totalEtapas);
+                else if (ZappyVisual.UsaCourtsideLive)
                     InterfaceCourtsideLive.DesenharEtapa(areaDaEtapa, rotuloDaEtapa);
                 else
                 {
@@ -1052,7 +1065,9 @@ namespace PistasModulares
                 {
                     string rotuloDaClassificacao = textosEmIngles ? "qualified" : "classificadas";
                     var areaDaClassificacao = new Rect(largura - 246f, 10f, 230f, 30f);
-                    if (ZappyVisual.UsaCourtsideLive)
+                    if (ZappyVisual.UsaGreatHall)
+                        InterfaceGreatHall.DesenharClassificacao(areaDaClassificacao, pista.Classificadas, pista.Vagas);
+                    else if (ZappyVisual.UsaCourtsideLive)
                         InterfaceCourtsideLive.DesenharClassificacao(areaDaClassificacao, pista.Classificadas, pista.Vagas);
                     else
                     {
@@ -1098,8 +1113,19 @@ namespace PistasModulares
                     continue;
                 Vector3 ponto = cameraDaPista.WorldToScreenPoint(bolinha.transform.position);
                 if (ponto.z > 0f)
-                    GUI.Label(new Rect(ponto.x / escala - 12f, altura - ponto.y / escala - 10f, 24f, 20f),
-                        bolinha.Participante.Numero.ToString("00"), numerosCompactos ? pequeno : numero);
+                {
+                    var area = new Rect(ponto.x / escala - 12f, altura - ponto.y / escala - 10f, 24f, 20f);
+                    string identificador = bolinha.Participante.Numero.ToString("00");
+                    GUIStyle estilo = numerosCompactos ? pequeno : numero;
+                    if (ZappyVisual.UsaGreatHall)
+                    {
+                        area.xMin -= 3f;
+                        area.xMax += 3f;
+                        InterfaceGreatHall.DesenharNumeroNaPista(area, identificador, estilo);
+                    }
+                    else
+                        GUI.Label(area, identificador, estilo);
+                }
             }
         }
 
@@ -1115,10 +1141,13 @@ namespace PistasModulares
             bool mostrarChamada = modo != PaletaDeCores.ModoDeAbertura.LogoENome;
             float xDaMarca = largura * 0.5f - 455f;
             Texture2D logo = ZappyVisual.Logo;
-            if (logo != null)
-                GUI.DrawTexture(new Rect(xDaMarca, 35f, 56f, 56f), logo, ScaleMode.ScaleToFit, true);
+            var areaDoLogo = new Rect(xDaMarca, 35f, 56f, 56f);
+            if (ZappyVisual.UsaGreatHall)
+                InterfaceGreatHall.DesenharBrasao(areaDoLogo);
+            else if (logo != null)
+                GUI.DrawTexture(areaDoLogo, logo, ScaleMode.ScaleToFit, true);
 
-            float xDoNome = xDaMarca + (logo != null ? 61f : 0f);
+            float xDoNome = xDaMarca + (logo != null || ZappyVisual.UsaGreatHall ? 61f : 0f);
             Rect areaDoNome = mostrarChamada
                 ? new Rect(xDoNome, 41f, LarguraDoNomeComChamada, 20f)
                 : new Rect(xDoNome, 35f, largura - xDoNome - 25f, 56f);
@@ -1216,7 +1245,9 @@ namespace PistasModulares
         {
             string rotuloDaEliminacao = textosEmIngles ? "eliminated" : "eliminadas";
             var painel = new Rect(largura * 0.5f - 215f, 25f, 430f, 54f);
-            if (ZappyVisual.UsaCourtsideLive)
+            if (ZappyVisual.UsaGreatHall)
+                InterfaceGreatHall.DesenharEtiqueta(painel, $"{grupoEmDestaque.Length} {rotuloDaEliminacao}", titulo);
+            else if (ZappyVisual.UsaCourtsideLive)
                 InterfaceCourtsideLive.DesenharEtiqueta(painel, new Rect(0f, 25f, largura, 54f), $"{grupoEmDestaque.Length} {rotuloDaEliminacao}", titulo);
             else
             {
@@ -1260,7 +1291,12 @@ namespace PistasModulares
                 float yIcone = y + linha * alturaDaCelula;
                 Colocacao entrada = grupoEmDestaque[inicioDoGrupo + i];
                 ParticipanteDoTorneio participante = entrada.participante;
-                if (participante == participanteEmAudio)
+                bool emDestaque = participante == participanteEmAudio;
+                var moldura = new Rect(x - larguraDaCelula * 0.5f + 5f, yIcone - 7f,
+                    larguraDaCelula - 10f, Mathf.Min(alturaDaCelula - 2f, tamanhoDoIcone + alturaDoTexto + 12f));
+                if (ZappyVisual.UsaGreatHall && (temFotos || total <= 12))
+                    InterfaceGreatHall.DesenharCartao(moldura, emDestaque, Mathf.SmoothStep(0f, 1f, progresso));
+                else if (emDestaque)
                     ZappyVisual.DrawPanel(new Rect(x - larguraDaCelula * 0.5f + 2f, yIcone - 4f,
                         larguraDaCelula - 4f, tamanhoDoIcone + alturaDoTexto + 8f),
                         ZappyVisual.CorDoDestaque(apresentacao.CorDoContorno), 0.65f);
@@ -1273,7 +1309,7 @@ namespace PistasModulares
                 float yDoTexto = yIcone + tamanhoDoIcone + 10f * (1f - entradaDoNome);
                 string lugar = FormatarColocacao(entrada.lugar);
                 GUI.Label(new Rect(esquerda, yDoTexto, larguraDaCelula, alturaDaColocacao),
-                    temFotos ? lugar : $"{lugar} · {participante.Nome}", temFotos ? pequeno : nomePequeno);
+                    temFotos ? lugar : $"{lugar} · {participante.Nome}", temFotos ? colocacaoNoGrupo ?? pequeno : nomePequeno);
                 if (temFotos)
                     GUI.Label(new Rect(esquerda, yDoTexto + alturaDaColocacao, larguraDaCelula, alturaDoNome),
                         participante.Nome, nomeNoGrupo);
@@ -1297,6 +1333,9 @@ namespace PistasModulares
             Rect area = AreaDoDestaque(largura, altura);
             float progresso = ProgressoDaEntradaDaEliminada();
             float y = area.y;
+            if (ZappyVisual.UsaGreatHall)
+                InterfaceGreatHall.DesenharCartao(new Rect(largura * 0.5f - 168f, y - 24f, 336f, 255f),
+                    opacidade: Mathf.SmoothStep(0f, 1f, progresso));
             Icone(destaque.participante, AnimarRetratoDaEliminada(area, progresso));
             float entradaDoNome = Mathf.SmoothStep(0f, 1f, (progresso - 0.12f) / 0.88f);
             Color anterior = GUI.contentColor;
@@ -1307,7 +1346,9 @@ namespace PistasModulares
             string lugar = FormatarColocacao(destaque.lugar);
             string resultado = textosEmIngles ? $"{lugar} place · Eliminated" : $"{lugar} lugar · Eliminada";
             var painel = new Rect(largura * 0.5f - 146f, y + 148f, 292f, 38f);
-            if (ZappyVisual.UsaCourtsideLive)
+            if (ZappyVisual.UsaGreatHall)
+                InterfaceGreatHall.DesenharEtiqueta(painel, resultado, texto);
+            else if (ZappyVisual.UsaCourtsideLive)
                 InterfaceCourtsideLive.DesenharEtiqueta(painel, new Rect(20f, y + 148f, largura - 40f, 38f), resultado, texto);
             else
             {
@@ -1337,8 +1378,14 @@ namespace PistasModulares
 
             string resultado = textosEmIngles ? "Tournament champion" : "Campeã do torneio";
             float yDoResultado = alturaDaPista * 0.13f;
-            ZappyVisual.DrawClayChip(new Rect(largura * 0.5f - 154f, yDoResultado, 308f, 42f), ZappyVisual.Yellow);
-            GUI.Label(new Rect(20f, yDoResultado, largura - 40f, 42f), resultado, rotuloDaVitoria);
+            var placaDoResultado = new Rect(largura * 0.5f - 154f, yDoResultado, 308f, 42f);
+            if (ZappyVisual.UsaGreatHall)
+                InterfaceGreatHall.DesenharEtiqueta(placaDoResultado, resultado, rotuloDaVitoria, resultado: true);
+            else
+            {
+                ZappyVisual.DrawClayChip(placaDoResultado, ZappyVisual.Yellow);
+                GUI.Label(new Rect(20f, yDoResultado, largura - 40f, 42f), resultado, rotuloDaVitoria);
+            }
             GUI.Label(new Rect(20f, alturaDaPista * 0.72f, largura - 40f, 54f), destaque.participante.Nome, nomeEmDestaque);
         }
 
@@ -1407,7 +1454,9 @@ namespace PistasModulares
             float yDaFaixa = altura * (1f - AlturaDaFaixaDoRanking);
             var areaDaFaixa = new Rect(0f, yDaFaixa, largura, altura - yDaFaixa);
             Fundo(areaDaFaixa, ZappyVisual.Background);
-            if (ZappyVisual.UsaCourtsideLive)
+            if (ZappyVisual.UsaGreatHall)
+                InterfaceGreatHall.DesenharFaixaDoRanking(areaDaFaixa, terminou);
+            else if (ZappyVisual.UsaCourtsideLive)
                 InterfaceCourtsideLive.DesenharFaixaDoRanking(areaDaFaixa, terminou);
             else
                 ZappyVisual.DrawPanel(areaDaFaixa, terminou ? ZappyVisual.Yellow : ZappyVisual.Brand);
@@ -1422,6 +1471,13 @@ namespace PistasModulares
             Rect faixa = DesenharFaixaDoRanking(largura, altura, terminou);
             var esteira = new EsteiraDoRanking(faixa);
             DesenharPrimeiroLugar(esteira.PrimeiroLugar);
+            if (ZappyVisual.UsaGreatHall)
+            {
+                int visiveis = Mathf.Min(CapacidadeDaEsteira, ranking.Count);
+                float limite = visiveis == 0 ? faixa.xMax : esteira.Area.x + esteira.Celula(visiveis - 1).x;
+                float esquerda = esteira.PrimeiroLugar.xMax + 18f;
+                InterfaceGreatHall.DesenharRotuloDaFaixa(new Rect(esquerda, faixa.y, limite - esquerda - 16f, faixa.height));
+            }
             if (ranking.Count == 0)
                 return;
 
@@ -1475,8 +1531,13 @@ namespace PistasModulares
 
         private void DesenharPrimeiroLugar(Rect celula)
         {
-            ZappyVisual.DrawClayChip(celula, DouradoDoPrimeiroLugar);
-            ZappyVisual.DrawClayChip(new Rect(celula.x + 2f, celula.y + 2f, celula.width - 4f, celula.height - 4f), FundoDoPrimeiroLugar);
+            if (ZappyVisual.UsaGreatHall)
+                InterfaceGreatHall.DesenharPainel(celula, ZappyVisual.Brand, DouradoDoPrimeiroLugar);
+            else
+            {
+                ZappyVisual.DrawClayChip(celula, DouradoDoPrimeiroLugar);
+                ZappyVisual.DrawClayChip(new Rect(celula.x + 2f, celula.y + 2f, celula.width - 4f, celula.height - 4f), FundoDoPrimeiroLugar);
+            }
             if (coroaEscolhida == null && coroaDoPrimeiroLugar == null)
                 coroaDoPrimeiroLugar = CriarTexturaDaCoroa();
 
@@ -1509,7 +1570,9 @@ namespace PistasModulares
         {
             var area = new Rect(celula.x, celula.yMax - AlturaDaColocacaoNoRanking, celula.width, AlturaDaColocacaoNoRanking);
             string colocacao = FormatarColocacao(lugar);
-            if (ZappyVisual.UsaCourtsideLive)
+            if (ZappyVisual.UsaGreatHall)
+                InterfaceGreatHall.DesenharColocacao(area, lugar, colocacao, estilo);
+            else if (ZappyVisual.UsaCourtsideLive)
                 InterfaceCourtsideLive.DesenharColocacao(area, lugar, colocacao, estilo);
             else
                 GUI.Label(area, colocacao, estilo);
@@ -1567,7 +1630,8 @@ namespace PistasModulares
                         RetratosDasEliminadas.Descolorir(corDestaque ?? InterfaceCourtsideLive.Ciano, descoloracao));
                 else
                 {
-                    GUI.color = RetratosDasEliminadas.Descolorir(corDestaque ?? apresentacao.CorDoContorno, descoloracao);
+                    Color contorno = corDestaque ?? (ZappyVisual.UsaGreatHall ? ZappyVisual.Yellow : apresentacao.CorDoContorno);
+                    GUI.color = RetratosDasEliminadas.Descolorir(contorno, descoloracao);
                     GUI.DrawTexture(areaDoContorno, contornoDosIcones, ScaleMode.ScaleToFit, true);
                 }
                 GUI.color = corAnterior;
@@ -1583,10 +1647,12 @@ namespace PistasModulares
                 return;
             }
 
-            ZappyVisual.DrawClayChip(area, RetratosDasEliminadas.Descolorir(corDestaque ?? participante.Cor, descoloracao));
+            Color fundoDaBolinha = RetratosDasEliminadas.Descolorir(corDestaque ?? participante.Cor, descoloracao);
+            ZappyVisual.DrawClayChip(area, fundoDaBolinha);
             GUIStyle estilo = area.height >= 60f ? numeroGrande : area.height >= 23f ? numero : pequeno;
             Color anterior = GUI.contentColor;
-            GUI.contentColor = PaletaDeCores.TelasOriginais.fundoDoRanking;
+            Color corDoNumero = PaletaDeCores.TelasOriginais.fundoDoRanking;
+            GUI.contentColor = ZappyVisual.UsaGreatHall ? AnimacaoDaVitoria.TextoLegivel(fundoDaBolinha, corDoNumero) : corDoNumero;
             GUI.Label(area, participante.Numero.ToString("00"), estilo);
             GUI.contentColor = anterior;
         }
