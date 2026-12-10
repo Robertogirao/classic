@@ -18,8 +18,10 @@ namespace PistasModulares
         internal static bool UsaCupHeritage => Telas.IdentidadeAtiva == PaletaDeCores.IdentidadeDaInterface.CupHeritage;
         internal static bool UsaDerbyNight => Telas.IdentidadeAtiva == PaletaDeCores.IdentidadeDaInterface.DerbyNight;
         internal static bool UsaCourtsideLive => Telas.IdentidadeAtiva == PaletaDeCores.IdentidadeDaInterface.CourtsideLive;
+        internal static bool UsaHardwoodClassic => Telas.IdentidadeAtiva == PaletaDeCores.IdentidadeDaInterface.HardwoodClassic;
         internal static bool UsaInterfaceComMoldura => Telas.IdentidadeAtiva is PaletaDeCores.IdentidadeDaInterface.GreatHall
-            or PaletaDeCores.IdentidadeDaInterface.CupHeritage or PaletaDeCores.IdentidadeDaInterface.DerbyNight;
+            or PaletaDeCores.IdentidadeDaInterface.CupHeritage or PaletaDeCores.IdentidadeDaInterface.DerbyNight
+            or PaletaDeCores.IdentidadeDaInterface.HardwoodClassic;
 
         internal static Color Background => Telas.fundoDoRanking;
         internal static Color Surface => Telas.baseDosPaineis;

@@ -18,8 +18,8 @@ namespace PistasModulares
         private static readonly Color Dourado = new Color32(255, 209, 105, 255);
         private static readonly Color Luz = new Color32(255, 235, 197, 255);
         private static readonly Color Sombra = new Color32(10, 13, 29, 255);
-        private static Color CorDoHalo => ZappyVisual.UsaDerbyNight ? ZappyVisual.Yellow : Dourado;
-        private static Color CorDaLuz => ZappyVisual.UsaDerbyNight
+        private static Color CorDoHalo => ZappyVisual.UsaDerbyNight || ZappyVisual.UsaHardwoodClassic ? ZappyVisual.Yellow : Dourado;
+        private static Color CorDaLuz => ZappyVisual.UsaDerbyNight || ZappyVisual.UsaHardwoodClassic
             ? Color.Lerp(ZappyVisual.White, ZappyVisual.Yellow, 0.45f) : Luz;
 
         private readonly EstiloDaVitoria estilo;

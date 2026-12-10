@@ -39,15 +39,20 @@ namespace PistasModulares
         private static GUIStyle textoDoRanking;
 
         internal static Font FonteDosTitulos => Fontes.Titulos;
-        internal static Color Moldura => ZappyVisual.UsaDerbyNight
-            ? Color.Lerp(ZappyVisual.Brand, ZappyVisual.Lavender, 0.74f)
-            : Color.Lerp(ZappyVisual.Surface, ZappyVisual.Yellow, ZappyVisual.UsaCupHeritage ? 0.85f : 0.65f);
+        internal static Color Moldura => ZappyVisual.Telas.IdentidadeAtiva switch
+        {
+            PaletaDeCores.IdentidadeDaInterface.CupHeritage => Color.Lerp(ZappyVisual.Surface, ZappyVisual.Yellow, 0.85f),
+            PaletaDeCores.IdentidadeDaInterface.DerbyNight => Color.Lerp(ZappyVisual.Brand, ZappyVisual.Lavender, 0.74f),
+            PaletaDeCores.IdentidadeDaInterface.HardwoodClassic => Color.Lerp(ZappyVisual.ScoreWell, ZappyVisual.Yellow, 0.78f),
+            _ => Color.Lerp(ZappyVisual.Surface, ZappyVisual.Yellow, 0.65f)
+        };
         internal static Color CorDoAroDoRetrato => ZappyVisual.UsaDerbyNight ? Moldura : ZappyVisual.Yellow;
         private static Color Marfim => Color.Lerp(ZappyVisual.White, ZappyVisual.Yellow, 0.22f);
         internal static Color CorDoTextoDoPlacar => ZappyVisual.Telas.IdentidadeAtiva switch
         {
             PaletaDeCores.IdentidadeDaInterface.CupHeritage => AnimacaoDaVitoria.TextoLegivel(Marfim, ZappyVisual.Background),
             PaletaDeCores.IdentidadeDaInterface.DerbyNight => ZappyVisual.Yellow,
+            PaletaDeCores.IdentidadeDaInterface.HardwoodClassic => ZappyVisual.Yellow,
             _ => ZappyVisual.White
         };
 
@@ -56,6 +61,11 @@ namespace PistasModulares
             if (Event.current.type != EventType.Repaint)
                 return;
 
+            if (ZappyVisual.UsaHardwoodClassic)
+            {
+                DesenharEtapaDoHardwood(area, etapa, final);
+                return;
+            }
             if (ZappyVisual.UsaDerbyNight)
             {
                 DesenharEtapaDoDerby(area, etapa, final);
@@ -79,6 +89,11 @@ namespace PistasModulares
             if (Event.current.type != EventType.Repaint)
                 return;
 
+            if (ZappyVisual.UsaHardwoodClassic)
+            {
+                DesenharClassificacaoDoHardwood(area, classificadas, vagas);
+                return;
+            }
             if (ZappyVisual.UsaDerbyNight)
             {
                 DesenharClassificacaoDoDerby(area, classificadas, vagas);
@@ -103,6 +118,8 @@ namespace PistasModulares
                 DesenharMoldura(area, Marfim, ZappyVisual.Yellow, ArteDaCopa.Contador);
             else if (ZappyVisual.UsaDerbyNight)
                 DesenharPlacaDoDerby(area);
+            else if (ZappyVisual.UsaHardwoodClassic)
+                DesenharPlacaDoHardwood(area, ZappyVisual.ScoreWell);
             else
                 DesenharPainel(area, ZappyVisual.ScoreWell, Moldura);
         }
@@ -111,6 +128,9 @@ namespace PistasModulares
         {
             Textura(new Rect(area.x, area.y, area.width, 1.5f), Texture2D.whiteTexture,
                 terminou ? ZappyVisual.Yellow : Moldura);
+            if (ZappyVisual.UsaHardwoodClassic)
+                Textura(new Rect(area.x, area.y + 2.5f, area.width, 1f), Texture2D.whiteTexture,
+                    Color.Lerp(ZappyVisual.Background, Moldura, 0.34f));
         }
 
         internal static void DesenharRotuloDaFaixa(Rect area)
@@ -143,6 +163,7 @@ namespace PistasModulares
             {
                 PaletaDeCores.IdentidadeDaInterface.CupHeritage => ArteDaCopa.Cartao,
                 PaletaDeCores.IdentidadeDaInterface.DerbyNight => ArteDoDerby.Cartao,
+                PaletaDeCores.IdentidadeDaInterface.HardwoodClassic => Texture2D.whiteTexture,
                 _ => ArteDoGreatHall.Arco
             };
             DesenharMoldura(area, emDestaque ? ZappyVisual.Brand : ZappyVisual.Surface,
@@ -151,6 +172,12 @@ namespace PistasModulares
 
         internal static void DesenharEtiqueta(Rect area, string rotulo, GUIStyle estilo, bool resultado = false)
         {
+            if (ZappyVisual.UsaHardwoodClassic)
+            {
+                DesenharEtiquetaDoHardwood(area, rotulo, estilo, resultado);
+                return;
+            }
+
             Color borda = resultado ? ZappyVisual.Yellow : Moldura;
             if (ZappyVisual.UsaCupHeritage)
             {
@@ -170,14 +197,27 @@ namespace PistasModulares
             Rotulo(area, rotulo.ToUpperInvariant(), estilo, resultado ? ZappyVisual.Yellow : cor);
         }
 
-        internal static void DesenharPainel(Rect area, Color fundo, Color borda, float opacidade = 1f) =>
-            DesenharMoldura(area, fundo, borda, ZappyVisual.UsaDerbyNight ? ArteDoDerby.Cartao : Arte.Placa, opacidade);
+        internal static void DesenharPainel(Rect area, Color fundo, Color borda, float opacidade = 1f)
+        {
+            Texture2D forma = ZappyVisual.Telas.IdentidadeAtiva switch
+            {
+                PaletaDeCores.IdentidadeDaInterface.DerbyNight => ArteDoDerby.Cartao,
+                PaletaDeCores.IdentidadeDaInterface.HardwoodClassic => Texture2D.whiteTexture,
+                _ => Arte.Placa
+            };
+            DesenharMoldura(area, fundo, borda, forma, opacidade);
+        }
 
         internal static void DesenharBrasao(Rect area)
         {
             if (Event.current.type != EventType.Repaint)
                 return;
 
+            if (ZappyVisual.UsaHardwoodClassic)
+            {
+                DesenharBolaDoHardwood(area);
+                return;
+            }
             if (ZappyVisual.UsaDerbyNight)
             {
                 DesenharLosangoDoDerby(area);
@@ -205,6 +245,7 @@ namespace PistasModulares
             {
                 PaletaDeCores.IdentidadeDaInterface.CupHeritage => ArteDaCopa.Campo,
                 PaletaDeCores.IdentidadeDaInterface.DerbyNight => ArteDoDerby.Campo,
+                PaletaDeCores.IdentidadeDaInterface.HardwoodClassic => ArteDoHardwood.FundoDasTelas,
                 _ => ArteDoGreatHall.Arquitetura
             };
             if (arte != null)
