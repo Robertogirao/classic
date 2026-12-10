@@ -18,6 +18,9 @@ namespace PistasModulares
         private static readonly Color Dourado = new Color32(255, 209, 105, 255);
         private static readonly Color Luz = new Color32(255, 235, 197, 255);
         private static readonly Color Sombra = new Color32(10, 13, 29, 255);
+        private static Color CorDoHalo => ZappyVisual.UsaDerbyNight ? ZappyVisual.Yellow : Dourado;
+        private static Color CorDaLuz => ZappyVisual.UsaDerbyNight
+            ? Color.Lerp(ZappyVisual.White, ZappyVisual.Yellow, 0.45f) : Luz;
 
         private readonly EstiloDaVitoria estilo;
         private readonly GUIContent nome;
@@ -137,9 +140,9 @@ namespace PistasModulares
             Color corDoFundo = ZappyVisual.UsaInterfaceComMoldura ? ZappyVisual.Background : Color.Lerp(Sombra, ZappyVisual.Background, 0.28f);
             DesenharTextura(tela, Texture2D.whiteTexture, PaletaDeCores.ComAlpha(corDoFundo, ZappyVisual.UsaInterfaceComMoldura ? 0.48f : 0.94f));
             DesenharTextura(new Rect(centroDaLuz - 185f, 0f, 370f, retrato.yMax + 18f), feixe,
-                PaletaDeCores.ComAlpha(Luz, 0.82f), ScaleMode.StretchToFill);
+                PaletaDeCores.ComAlpha(CorDaLuz, 0.82f), ScaleMode.StretchToFill);
             DesenharTextura(Centralizar(centroDaLuz, retrato.yMax + 4f, 226f, 52f), brilho,
-                PaletaDeCores.ComAlpha(Luz, 0.92f), ScaleMode.StretchToFill);
+                PaletaDeCores.ComAlpha(CorDaLuz, 0.92f), ScaleMode.StretchToFill);
 
             desenharCampea(retrato);
             float opacidadeDaSombra = 0.97f * (1f - Suavizar(tempo, 0.58f, 1.02f));
@@ -160,7 +163,7 @@ namespace PistasModulares
 
         private static Confete[] CriarConfetes(int semente)
         {
-            Color[] cores = { Dourado, ZappyVisual.Blue, ZappyVisual.Brand, ZappyVisual.Lavender, Color.white };
+            Color[] cores = { CorDoHalo, ZappyVisual.Blue, ZappyVisual.Brand, ZappyVisual.Lavender, Color.white };
             var sorteio = new System.Random(semente);
             var papeis = new Confete[58];
             for (int i = 0; i < papeis.Length; i++)
@@ -253,14 +256,14 @@ namespace PistasModulares
             int quadro = Mathf.Clamp(Mathf.CeilToInt(progresso * quadros) - 1, 0, quadros - 1);
             var uv = new Rect(quadro % QuadrosDoHaloPorLado * passo, 1f - (quadro / QuadrosDoHaloPorLado + 1) * passo, passo, passo);
             Color anterior = GUI.color;
-            GUI.color = PaletaDeCores.ComAlpha(Dourado, opacidade);
+            GUI.color = PaletaDeCores.ComAlpha(CorDoHalo, opacidade);
             GUI.DrawTextureWithTexCoords(Centralizar(centro.x, centro.y, tamanho, tamanho), halo, uv, true);
             GUI.color = anterior;
         }
 
         private void DesenharCintilacao(Vector2 centro, float tamanho, float intensidade)
         {
-            Color cor = PaletaDeCores.ComAlpha(Luz, intensidade);
+            Color cor = PaletaDeCores.ComAlpha(CorDaLuz, intensidade);
             DesenharTextura(Centralizar(centro.x, centro.y, tamanho * 0.16f, tamanho), brilho, cor, ScaleMode.StretchToFill);
             DesenharTextura(Centralizar(centro.x, centro.y, tamanho, tamanho * 0.16f), brilho, cor, ScaleMode.StretchToFill);
         }

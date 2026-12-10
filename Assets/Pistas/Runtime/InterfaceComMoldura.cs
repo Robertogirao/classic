@@ -39,16 +39,28 @@ namespace PistasModulares
         private static GUIStyle textoDoRanking;
 
         internal static Font FonteDosTitulos => Fontes.Titulos;
-        internal static Color Moldura => Color.Lerp(ZappyVisual.Surface, ZappyVisual.Yellow,
-            ZappyVisual.UsaCupHeritage ? 0.85f : 0.65f);
+        internal static Color Moldura => ZappyVisual.UsaDerbyNight
+            ? Color.Lerp(ZappyVisual.Brand, ZappyVisual.Lavender, 0.74f)
+            : Color.Lerp(ZappyVisual.Surface, ZappyVisual.Yellow, ZappyVisual.UsaCupHeritage ? 0.85f : 0.65f);
+        internal static Color CorDoAroDoRetrato => ZappyVisual.UsaDerbyNight ? Moldura : ZappyVisual.Yellow;
         private static Color Marfim => Color.Lerp(ZappyVisual.White, ZappyVisual.Yellow, 0.22f);
-        internal static Color CorDoTextoDoPlacar => ZappyVisual.UsaCupHeritage
-            ? AnimacaoDaVitoria.TextoLegivel(Marfim, ZappyVisual.Background) : ZappyVisual.White;
+        internal static Color CorDoTextoDoPlacar => ZappyVisual.Telas.IdentidadeAtiva switch
+        {
+            PaletaDeCores.IdentidadeDaInterface.CupHeritage => AnimacaoDaVitoria.TextoLegivel(Marfim, ZappyVisual.Background),
+            PaletaDeCores.IdentidadeDaInterface.DerbyNight => ZappyVisual.Yellow,
+            _ => ZappyVisual.White
+        };
 
         internal static void DesenharEtapa(Rect area, int etapa, bool final)
         {
             if (Event.current.type != EventType.Repaint)
                 return;
+
+            if (ZappyVisual.UsaDerbyNight)
+            {
+                DesenharEtapaDoDerby(area, etapa, final);
+                return;
+            }
 
             Texture2D forma = ZappyVisual.UsaCupHeritage ? ArteDaCopa.Cartao : ArteDoGreatHall.Estandarte;
             DesenharMoldura(area, ZappyVisual.Brand, final ? ZappyVisual.Yellow : Moldura, forma);
@@ -67,6 +79,12 @@ namespace PistasModulares
             if (Event.current.type != EventType.Repaint)
                 return;
 
+            if (ZappyVisual.UsaDerbyNight)
+            {
+                DesenharClassificacaoDoDerby(area, classificadas, vagas);
+                return;
+            }
+
             DesenharPlacaDoPlacar(area);
             float divisoria = area.x + area.width * 0.47f;
             Textura(new Rect(divisoria, area.y + 6f, 1f, area.height - 12f), Texture2D.whiteTexture, Moldura);
@@ -83,6 +101,8 @@ namespace PistasModulares
         {
             if (ZappyVisual.UsaCupHeritage)
                 DesenharMoldura(area, Marfim, ZappyVisual.Yellow, ArteDaCopa.Contador);
+            else if (ZappyVisual.UsaDerbyNight)
+                DesenharPlacaDoDerby(area);
             else
                 DesenharPainel(area, ZappyVisual.ScoreWell, Moldura);
         }
@@ -117,10 +137,17 @@ namespace PistasModulares
             Rotulo(area, numero, estilo, ZappyVisual.White);
         }
 
-        internal static void DesenharCartao(Rect area, bool emDestaque = false, float opacidade = 1f) =>
+        internal static void DesenharCartao(Rect area, bool emDestaque = false, float opacidade = 1f)
+        {
+            Texture2D forma = ZappyVisual.Telas.IdentidadeAtiva switch
+            {
+                PaletaDeCores.IdentidadeDaInterface.CupHeritage => ArteDaCopa.Cartao,
+                PaletaDeCores.IdentidadeDaInterface.DerbyNight => ArteDoDerby.Cartao,
+                _ => ArteDoGreatHall.Arco
+            };
             DesenharMoldura(area, emDestaque ? ZappyVisual.Brand : ZappyVisual.Surface,
-                emDestaque ? ZappyVisual.Yellow : Moldura,
-                ZappyVisual.UsaCupHeritage ? ArteDaCopa.Cartao : ArteDoGreatHall.Arco, opacidade);
+                emDestaque ? ZappyVisual.Yellow : Moldura, forma, opacidade);
+        }
 
         internal static void DesenharEtiqueta(Rect area, string rotulo, GUIStyle estilo, bool resultado = false)
         {
@@ -131,6 +158,11 @@ namespace PistasModulares
                 Textura(new Rect(area.x, area.y, area.width, 1.5f), Texture2D.whiteTexture, borda);
                 Textura(new Rect(area.x, area.yMax - 1.5f, area.width, 1.5f), Texture2D.whiteTexture, borda);
             }
+            else if (ZappyVisual.UsaDerbyNight)
+            {
+                Color fundo = Color.Lerp(ZappyVisual.Surface, ZappyVisual.Blue, 0.10f);
+                DesenharMoldura(area, fundo, resultado ? borda : ZappyVisual.Blue, ArteDoDerby.Etiqueta);
+            }
             else
                 DesenharMoldura(area, ZappyVisual.Brand, borda, ArteDoGreatHall.Estandarte);
 
@@ -139,12 +171,18 @@ namespace PistasModulares
         }
 
         internal static void DesenharPainel(Rect area, Color fundo, Color borda, float opacidade = 1f) =>
-            DesenharMoldura(area, fundo, borda, Arte.Placa, opacidade);
+            DesenharMoldura(area, fundo, borda, ZappyVisual.UsaDerbyNight ? ArteDoDerby.Cartao : Arte.Placa, opacidade);
 
         internal static void DesenharBrasao(Rect area)
         {
             if (Event.current.type != EventType.Repaint)
                 return;
+
+            if (ZappyVisual.UsaDerbyNight)
+            {
+                DesenharLosangoDoDerby(area);
+                return;
+            }
 
             bool copa = ZappyVisual.UsaCupHeritage;
             if (copa)
@@ -163,7 +201,12 @@ namespace PistasModulares
 
         internal static void DesenharOrnamentos(Rect area)
         {
-            Texture2D arte = ZappyVisual.UsaCupHeritage ? ArteDaCopa.Campo : ArteDoGreatHall.Arquitetura;
+            Texture2D arte = ZappyVisual.Telas.IdentidadeAtiva switch
+            {
+                PaletaDeCores.IdentidadeDaInterface.CupHeritage => ArteDaCopa.Campo,
+                PaletaDeCores.IdentidadeDaInterface.DerbyNight => ArteDoDerby.Campo,
+                _ => ArteDoGreatHall.Arquitetura
+            };
             if (arte != null)
                 Textura(area, arte, new Color(1f, 1f, 1f, 0.60f));
         }

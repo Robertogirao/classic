@@ -1,0 +1,121 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 6e759f0e4c6846069b74e0d971006b08, type: 3}
+  m_Name: Derby Night
+  m_EditorClassIdentifier: Assembly-CSharp::PistasModulares.PaletaDeCores
+  telas:
+    identidadeDaInterface: 5
+    fundoDoRanking: {r: 0.09803922, g: 0.07843137, b: 0.18431373, a: 1}
+    baseDosPaineis: {r: 0.13333333, g: 0.10588235, b: 0.23921569, a: 1}
+    fundoDoContador: {r: 0.14901961, g: 0.11764706, b: 0.27058824, a: 1}
+    aberturaEtapasERanking: {r: 0.21960784, g: 0.14117647, b: 0.36470588, a: 1}
+    classificacaoEEliminacao: {r: 1.00000000, g: 0.76078431, b: 0.85882353, a: 1}
+    etapaFinalEVitoria: {r: 0.72549020, g: 1.00000000, b: 0.85490196, a: 1}
+    textosPrincipais: {r: 0.95686275, g: 0.94117647, b: 1.00000000, a: 1}
+    textosSecundarios: {r: 0.83529412, g: 0.78431373, b: 0.98431373, a: 1}
+    destaqueNoGrupo: {r: 0.72549020, g: 1.00000000, b: 0.85490196, a: 1}
+    fundoDasTelas:
+      topo: {r: 0.22352941, g: 0.17647059, b: 0.38823529, a: 1}
+      meio: {r: 0.15686275, g: 0.11372549, b: 0.29803922, a: 1}
+      baseDoFundo: {r: 0.09803922, g: 0.07843137, b: 0.18431373, a: 1}
+    logo: {fileID: 0}
+    nomeDoCanal: DERBY NIGHT
+    abertura: 2
+    botaoNormal: {r: 0.72549020, g: 1.00000000, b: 0.85490196, a: 1}
+    botaoSobOMouse: {r: 0.85882353, g: 1.00000000, b: 0.91764706, a: 1}
+    botaoPressionado: {r: 0.52549020, g: 0.83529412, b: 0.69411765, a: 1}
+  pista:
+    fundoDaCamera: {r: 0.11372549, g: 0.09411765, b: 0.20784314, a: 1}
+    fundoDaArena:
+      topo: {r: 0.22352941, g: 0.17647059, b: 0.38823529, a: 1}
+      meio: {r: 0.17254902, g: 0.13725490, b: 0.31764706, a: 1}
+      baseDoFundo: {r: 0.11372549, g: 0.09411765, b: 0.20784314, a: 1}
+    wallpaper: {fileID: 2800000, guid: 1d2090310ef65c8783935053d52a5134, type: 3}
+    opacidadeDoWallpaper: 0.52
+    paredesEMoldura: {r: 0.45490196, g: 0.39215686, b: 0.61568627, a: 1}
+    largada: {r: 0.86666667, g: 0.81568627, b: 1.00000000, a: 1}
+    renascimento: {r: 0.72549020, g: 1.00000000, b: 0.85490196, a: 1}
+    chegadaAberta: {r: 0.72549020, g: 1.00000000, b: 0.85490196, a: 1}
+    chegadaFechada: {r: 1.00000000, g: 0.76078431, b: 0.85882353, a: 1}
+    retorno: {r: 0.67450980, g: 0.57647059, b: 1.00000000, a: 1}
+    comportaAberta: {r: 0.72549020, g: 1.00000000, b: 0.85490196, a: 0.42}
+    materialDasPecas: {fileID: 0}
+    pecas:
+    - peca: Ramps and deflectors
+      corOriginal: {r: 0.05882353, g: 0.55686275, b: 0.98039216, a: 1}
+      novaCor: {r: 0.60784314, g: 0.53725490, b: 0.80392157, a: 1}
+    - peca: Moving obstacles
+      corOriginal: {r: 0.71764706, g: 0.43921569, b: 1.00000000, a: 1}
+      novaCor: {r: 0.69411765, g: 0.60392157, b: 0.86666667, a: 1}
+    - peca: Drop and halfpipe
+      corOriginal: {r: 0.31372549, g: 0.31372549, b: 0.31372549, a: 1}
+      novaCor: {r: 0.46274510, g: 0.39215686, b: 0.62352941, a: 1}
+    - peca: Double arrow
+      corOriginal: {r: 0.27450980, g: 0.27450980, b: 0.27450980, a: 1}
+      novaCor: {r: 0.58039216, g: 0.50588235, b: 0.73333333, a: 1}
+    - peca: Open wheels
+      corOriginal: {r: 0.30980392, g: 0.30980392, b: 0.30980392, a: 1}
+      novaCor: {r: 0.62745098, g: 0.53333333, b: 0.78431373, a: 1}
+    - peca: Columns
+      corOriginal: {r: 0.32156863, g: 0.32156863, b: 0.32156863, a: 1}
+      novaCor: {r: 0.52549020, g: 0.45098039, b: 0.67843137, a: 1}
+    - peca: Squares and trapezoids
+      corOriginal: {r: 0.42745098, g: 0.56862745, b: 0.98431373, a: 1}
+      novaCor: {r: 0.64705882, g: 0.56862745, b: 0.81960784, a: 1}
+    - peca: Diamonds and arrows
+      corOriginal: {r: 0.55686275, g: 0.44705882, b: 0.98431373, a: 1}
+      novaCor: {r: 0.73333333, g: 0.64705882, b: 0.91764706, a: 1}
+    - peca: Stars and details
+      corOriginal: {r: 0.89803922, g: 0.75294118, b: 0.97254902, a: 1}
+      novaCor: {r: 0.86666667, g: 0.81568627, b: 1.00000000, a: 1}
+    - peca: Gears
+      corOriginal: {r: 0.18039216, g: 0.04313725, b: 0.59215686, a: 1}
+      novaCor: {r: 0.44313725, g: 0.36862745, b: 0.61960784, a: 1}
+    - peca: Dividers
+      corOriginal: {r: 0.50980392, g: 0.32549020, b: 0.85098039, a: 1}
+      novaCor: {r: 0.53333333, g: 0.36862745, b: 0.70196078, a: 1}
+    - peca: Elevators and rotors
+      corOriginal: {r: 0.17254902, g: 0.62352941, b: 0.97254902, a: 1}
+      novaCor: {r: 0.64313725, g: 0.50196078, b: 0.80392157, a: 1}
+    - peca: Elevator edges
+      corOriginal: {r: 0.63921569, g: 0.80000000, b: 1.00000000, a: 1}
+      novaCor: {r: 0.79607843, g: 0.71764706, b: 0.94509804, a: 1}
+    - peca: Crystal bridge
+      corOriginal: {r: 0.40784314, g: 0.70588235, b: 1.00000000, a: 1}
+      novaCor: {r: 0.65490196, g: 0.56078431, b: 0.84705882, a: 1}
+    - peca: Crystal accents
+      corOriginal: {r: 0.60392157, g: 0.46274510, b: 0.98039216, a: 1}
+      novaCor: {r: 0.79215686, g: 0.70588235, b: 0.95686275, a: 1}
+    - peca: Portals
+      corOriginal: {r: 0.65882353, g: 0.38431373, b: 0.98039216, a: 1}
+      novaCor: {r: 0.63529412, g: 0.85098039, b: 0.78823529, a: 1}
+    - peca: Highlights
+      corOriginal: {r: 1.00000000, g: 1.00000000, b: 1.00000000, a: 1}
+      novaCor: {r: 0.89803922, g: 0.85098039, b: 1.00000000, a: 1}
+    textoQuebravel:
+      inicio: {r: 0.63137255, g: 0.54117647, b: 0.84313725, a: 1}
+      fim: {r: 0.86274510, g: 0.79607843, b: 1.00000000, a: 1}
+    blocosVermelhosELaranjas:
+      inicio: {r: 0.68235294, g: 0.33333333, b: 0.53333333, a: 1}
+      fim: {r: 0.94901961, g: 0.66274510, b: 0.81176471, a: 1}
+    blocosCianoEVerdes:
+      inicio: {r: 0.40784314, g: 0.66666667, b: 0.60000000, a: 1}
+      fim: {r: 0.72549020, g: 1.00000000, b: 0.85490196, a: 1}
+  oficina:
+    fundo: {r: 0.04705882, g: 0.00784314, b: 0.17254902, a: 1}
+    grade: {r: 0.16470588, g: 0.10196078, b: 0.35686275, a: 1}
+    eixos: {r: 0.37647059, g: 0.28235294, b: 0.65098039, a: 1}
+    contorno: {r: 0.31764706, g: 0.65882353, b: 1.00000000, a: 1}
+    contornoDeErro: {r: 1.00000000, g: 0.52941176, b: 0.52941176, a: 1}
+    vertices: {r: 0.98823529, g: 0.87843137, b: 0.05490196, a: 1}
+    controlesDeCurva: {r: 0.89803922, g: 0.75294118, b: 0.97254902, a: 1}
+    novasPecas: {r: 0.05882353, g: 0.55686275, b: 0.98039216, a: 1}

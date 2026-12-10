@@ -1630,7 +1630,8 @@ namespace PistasModulares
                         RetratosDasEliminadas.Descolorir(corDestaque ?? InterfaceCourtsideLive.Ciano, descoloracao));
                 else
                 {
-                    Color contorno = corDestaque ?? (ZappyVisual.UsaInterfaceComMoldura ? ZappyVisual.Yellow : apresentacao.CorDoContorno);
+                    Color contorno = corDestaque ?? (ZappyVisual.UsaInterfaceComMoldura
+                        ? InterfaceComMoldura.CorDoAroDoRetrato : apresentacao.CorDoContorno);
                     GUI.color = RetratosDasEliminadas.Descolorir(contorno, descoloracao);
                     GUI.DrawTexture(areaDoContorno, contornoDosIcones, ScaleMode.ScaleToFit, true);
                 }
