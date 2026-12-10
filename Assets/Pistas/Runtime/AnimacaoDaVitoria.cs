@@ -101,8 +101,8 @@ namespace PistasModulares
 
                 estiloDoTitulo ??= ZappyVisual.Style(GUI.skin.label, ZappyVisual.HeadingFont, 20,
                     TextoLegivel(ZappyVisual.Yellow, ZappyVisual.Background), TextAnchor.MiddleCenter);
-                if (ZappyVisual.UsaGreatHall)
-                    InterfaceGreatHall.DesenharEtiqueta(tituloNaTela, titulo, estiloDoTitulo, resultado: true);
+                if (ZappyVisual.UsaInterfaceComMoldura)
+                    InterfaceComMoldura.DesenharEtiqueta(tituloNaTela, titulo, estiloDoTitulo, resultado: true);
                 else
                 {
                     ZappyVisual.DrawClayChip(tituloNaTela, ZappyVisual.Yellow);
@@ -134,8 +134,8 @@ namespace PistasModulares
         {
             float entrada = Suavizar(tempo, 0.12f, 1.18f);
             float centroDaLuz = Mathf.Lerp(tela.width * 0.16f, retrato.center.x, entrada);
-            Color corDoFundo = ZappyVisual.UsaGreatHall ? ZappyVisual.Background : Color.Lerp(Sombra, ZappyVisual.Background, 0.28f);
-            DesenharTextura(tela, Texture2D.whiteTexture, PaletaDeCores.ComAlpha(corDoFundo, ZappyVisual.UsaGreatHall ? 0.48f : 0.94f));
+            Color corDoFundo = ZappyVisual.UsaInterfaceComMoldura ? ZappyVisual.Background : Color.Lerp(Sombra, ZappyVisual.Background, 0.28f);
+            DesenharTextura(tela, Texture2D.whiteTexture, PaletaDeCores.ComAlpha(corDoFundo, ZappyVisual.UsaInterfaceComMoldura ? 0.48f : 0.94f));
             DesenharTextura(new Rect(centroDaLuz - 185f, 0f, 370f, retrato.yMax + 18f), feixe,
                 PaletaDeCores.ComAlpha(Luz, 0.82f), ScaleMode.StretchToFill);
             DesenharTextura(Centralizar(centroDaLuz, retrato.yMax + 4f, 226f, 52f), brilho,
@@ -232,10 +232,10 @@ namespace PistasModulares
             var placa = Centralizar(centroX, tela.height * 0.80f, larguraDoNome, 58f);
             Color fundo = usaHolofote ? Color.Lerp(Sombra, ZappyVisual.Background, 0.25f)
                 : ZappyVisual.Telas.fundoDasTelas.Avaliar(0.33f);
-            if (ZappyVisual.UsaGreatHall)
+            if (ZappyVisual.UsaInterfaceComMoldura)
             {
                 fundo = ZappyVisual.Surface;
-                InterfaceGreatHall.DesenharPainel(placa, fundo, InterfaceGreatHall.Moldura, entrada);
+                InterfaceComMoldura.DesenharPainel(placa, fundo, InterfaceComMoldura.Moldura, entrada);
             }
             else if (usaHolofote)
                 ZappyVisual.DrawClayChip(placa, fundo, entrada);

@@ -15,8 +15,10 @@ namespace PistasModulares
         internal static PaletaDeCores.CoresDasTelas Telas => paleta != null ? paleta.Telas : PaletaDeCores.TelasOriginais;
         internal static PaletaDeCores.CoresDaPista Pista => paleta != null ? paleta.Pista : PaletaDeCores.PistaOriginal;
 
-        internal static bool UsaGreatHall => Telas.interfaceGreatHall;
-        internal static bool UsaCourtsideLive => Telas.interfaceCourtsideLive && !UsaGreatHall;
+        internal static bool UsaCupHeritage => Telas.IdentidadeAtiva == PaletaDeCores.IdentidadeDaInterface.CupHeritage;
+        internal static bool UsaCourtsideLive => Telas.IdentidadeAtiva == PaletaDeCores.IdentidadeDaInterface.CourtsideLive;
+        internal static bool UsaInterfaceComMoldura => Telas.IdentidadeAtiva is PaletaDeCores.IdentidadeDaInterface.GreatHall
+            or PaletaDeCores.IdentidadeDaInterface.CupHeritage;
 
         internal static Color Background => Telas.fundoDoRanking;
         internal static Color Surface => Telas.baseDosPaineis;
@@ -73,8 +75,8 @@ namespace PistasModulares
         {
             get
             {
-                if (UsaGreatHall)
-                    return InterfaceGreatHall.FonteDosTitulos ?? Typography.Heading;
+                if (UsaInterfaceComMoldura)
+                    return InterfaceComMoldura.FonteDosTitulos ?? Typography.Heading;
                 return UsaCourtsideLive ? InterfaceCourtsideLive.FonteDosTitulos ?? Typography.Heading : Typography.Heading;
             }
         }
@@ -212,16 +214,16 @@ namespace PistasModulares
             GUI.color = fundo != null ? Color.white : Background;
             GUI.DrawTexture(area, fundo != null ? fundo : Texture2D.whiteTexture);
             GUI.color = previous;
-            if (UsaGreatHall)
-                InterfaceGreatHall.DesenharOrnamentos(area);
+            if (UsaInterfaceComMoldura)
+                InterfaceComMoldura.DesenharOrnamentos(area);
         }
 
         internal static void DrawPanel(Rect area, Color accent, float opacity = 1f)
         {
-            if (UsaGreatHall)
+            if (UsaInterfaceComMoldura)
             {
-                InterfaceGreatHall.DesenharPainel(area, Color.Lerp(Surface, accent, 0.22f),
-                    InterfaceGreatHall.Moldura, opacity);
+                InterfaceComMoldura.DesenharPainel(area, Color.Lerp(Surface, accent, 0.22f),
+                    InterfaceComMoldura.Moldura, opacity);
                 return;
             }
 

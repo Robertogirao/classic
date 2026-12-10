@@ -854,9 +854,11 @@ namespace PistasModulares
             if (titulo == null)
             {
                 titulo = ZappyVisual.Style(GUI.skin.label, ZappyVisual.HeadingFont, 19, ZappyVisual.White);
-                corDaContagem = ColorUtility.ToHtmlStringRGB(ZappyVisual.White);
+                Color corDoPlacar = ZappyVisual.UsaInterfaceComMoldura ? InterfaceComMoldura.CorDoTextoDoPlacar : ZappyVisual.White;
+                corDaContagem = ColorUtility.ToHtmlStringRGB(corDoPlacar);
                 detalhe = ZappyVisual.Style(GUI.skin.label, ZappyVisual.BodyFont, 14, ZappyVisual.Lavender);
-                medidaDoPlacar = ZappyVisual.Style(GUI.skin.label, ZappyVisual.ScoreFont, 14, ZappyVisual.Lavender);
+                medidaDoPlacar = ZappyVisual.Style(GUI.skin.label, ZappyVisual.ScoreFont, 14,
+                    ZappyVisual.UsaCupHeritage ? corDoPlacar : ZappyVisual.Lavender);
                 placar = new GUIStyle(medidaDoPlacar)
                 {
                     alignment = TextAnchor.MiddleLeft,
@@ -876,8 +878,8 @@ namespace PistasModulares
             var area = new Rect(12, 12, 205, ChegadaFechada ? 141 : 118);
             ZappyVisual.DrawPanel(area, ZappyVisual.Brand);
             var areaDaMarca = new Rect(area.xMax - 35f, area.y + 4f, 29f, 29f);
-            if (ZappyVisual.UsaGreatHall)
-                InterfaceGreatHall.DesenharBrasao(areaDaMarca);
+            if (ZappyVisual.UsaInterfaceComMoldura)
+                InterfaceComMoldura.DesenharBrasao(areaDaMarca);
             else if (ZappyVisual.Logo != null)
                 GUI.DrawTexture(areaDaMarca, ZappyVisual.Logo, ScaleMode.ScaleToFit, true);
 
@@ -886,8 +888,8 @@ namespace PistasModulares
             string rotulo = vagas < total ? "Qualified" : "Finished";
             var contagem = new GUIContent($"{rotulo}   {chegaram} / {vagas}");
             Rect areaDoPlacar = GUILayoutUtility.GetRect(contagem, medidaDoPlacar);
-            if (ZappyVisual.UsaGreatHall)
-                InterfaceGreatHall.DesenharPainel(areaDoPlacar, ZappyVisual.ScoreWell, InterfaceGreatHall.Moldura);
+            if (ZappyVisual.UsaInterfaceComMoldura)
+                InterfaceComMoldura.DesenharPlacaDoPlacar(areaDoPlacar);
             else
                 ZappyVisual.DrawClayChip(areaDoPlacar, ZappyVisual.ScoreWell);
             GUI.Label(areaDoPlacar, $"{rotulo}   <color=#{corDaContagem}><size=17>{chegaram} / {vagas}</size></color>", placar);

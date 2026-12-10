@@ -171,7 +171,8 @@ namespace PistasModulares
                 using (new EditorGUILayout.HorizontalScope())
                 {
                     paleta = (PaletaDeCores)EditorGUILayout.ObjectField(new GUIContent("Paleta de cores",
-                        "Deixe vazio para usar o visual original do Zappy."), paleta, typeof(PaletaDeCores), false);
+                        "Escolha o visual do HUD e das telas, como Cup Heritage. Deixe vazio para usar o visual original do Zappy."),
+                        paleta, typeof(PaletaDeCores), false);
                     if (GUILayout.Button("Editar paletas", GUILayout.Width(90f)))
                         JanelaPaletas.Mostrar(paleta);
                 }

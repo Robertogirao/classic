@@ -24,6 +24,15 @@ namespace PistasModulares
             [InspectorName("Só bolinhas")] SoBolinhas
         }
 
+        public enum IdentidadeDaInterface
+        {
+            [InspectorName("Automática")] Automatica,
+            [InspectorName("Padrão")] Padrao,
+            [InspectorName("Courtside Live")] CourtsideLive,
+            [InspectorName("Great Hall")] GreatHall,
+            [InspectorName("Cup Heritage")] CupHeritage
+        }
+
         [Serializable]
         public struct DegradeDoFundo
         {
@@ -49,13 +58,26 @@ namespace PistasModulares
         [Serializable]
         public sealed class CoresDasTelas
         {
-            [Tooltip("Usa os painéis, a tipografia e os aros da identidade Courtside Live.")]
-            public bool interfaceCourtsideLive;
+            [Tooltip("Escolhe o visual dos painéis do jogo. Automática usa a configuração salva nas paletas anteriores.")]
+            public IdentidadeDaInterface identidadeDaInterface;
 
-            [Tooltip("Usa a identidade Great Hall e exibe os textos do torneio em inglês.")]
-            public bool interfaceGreatHall;
+            [HideInInspector] public bool interfaceCourtsideLive;
+            [HideInInspector] public bool interfaceGreatHall;
 
-            public bool ForcaIngles => interfaceGreatHall || interfaceCourtsideLive;
+            internal IdentidadeDaInterface IdentidadeAtiva
+            {
+                get
+                {
+                    if (identidadeDaInterface != IdentidadeDaInterface.Automatica)
+                        return identidadeDaInterface;
+                    if (interfaceGreatHall)
+                        return IdentidadeDaInterface.GreatHall;
+                    return interfaceCourtsideLive ? IdentidadeDaInterface.CourtsideLive : IdentidadeDaInterface.Padrao;
+                }
+            }
+
+            public bool ForcaIngles => IdentidadeAtiva is IdentidadeDaInterface.CourtsideLive
+                or IdentidadeDaInterface.GreatHall or IdentidadeDaInterface.CupHeritage;
 
             [Header("Interface")]
             [ColorUsage(false)] public Color fundoDoRanking = Rgb(0x0C022C);
