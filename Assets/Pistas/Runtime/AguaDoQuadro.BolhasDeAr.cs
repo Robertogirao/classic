@@ -9,6 +9,9 @@ namespace PistasModulares
         private const float IntervaloEntreBolhas = 0.84f;
         private const float IntervaloParaRecaptura = 1.20f;
         private const float DuracaoDoEstouro = 0.22f;
+        private const float FolgaParaSeparar = 0.025f;
+        private const float AvancoMinimo = 0.035f;
+        private const float TempoDeSubidaBloqueada = 0.32f;
         private static readonly float[] SaidasDeAr = { 0.43f, 0.32f, 0.51f, 0.69f, 0.32f, 0.70f, 0.60f, 0.44f, 0.30f };
 
         private enum EstadoDaBolha { Inativa, Livre, Carregando, Estourando }
@@ -22,7 +25,10 @@ namespace PistasModulares
             internal float subida;
             internal float fase;
             internal float instanteDoEstouro;
+            internal float alturaDoUltimoAvanco;
+            internal float instanteDoUltimoAvanco;
             internal Bolinha passageira;
+            internal readonly List<Collider2D> contatosIniciais = new List<Collider2D>(4);
         }
 
         private readonly HashSet<Bolinha> bolinhasTransportadas = new HashSet<Bolinha>();
@@ -153,7 +159,7 @@ namespace PistasModulares
             {
                 Rigidbody2D corpo = contato.attachedRigidbody;
                 if (corpo != null && corpo.TryGetComponent(out Bolinha bolinha) && PodeCapturar(bolinha, agora))
-                    Envolver(bolha, bolinha);
+                    Envolver(bolha, bolinha, agora);
                 else
                     Estourar(bolha, agora);
                 return;
@@ -170,12 +176,20 @@ namespace PistasModulares
                 (!recapturaApos.TryGetValue(bolinha, out float livreEm) || agora >= livreEm);
         }
 
-        private void Envolver(BolhaDeAr bolha, Bolinha bolinha)
+        private void Envolver(BolhaDeAr bolha, Bolinha bolinha, float agora)
         {
             bolha.estado = EstadoDaBolha.Carregando;
             bolha.passageira = bolinha;
             bolha.centro = bolinha.Circulo.bounds.center;
             bolha.raio = Mathf.Max(bolha.raio, bolinha.Circulo.bounds.extents.x * 1.27f);
+            bolha.alturaDoUltimoAvanco = bolha.centro.y;
+            bolha.instanteDoUltimoAvanco = agora;
+            bolha.contatosIniciais.Clear();
+            ConsultarContatosDaBolha(bolha.centro, bolha.raio + FolgaParaSeparar);
+            foreach (Collider2D contato in contatosDaBolha)
+                if (ContaComoContato(contato, bolinha.Corpo))
+                    bolha.contatosIniciais.Add(contato);
+
             bolinhasTransportadas.Add(bolinha);
             recapturaApos.Remove(bolinha);
             Vector2 velocidade = bolinha.Corpo.linearVelocity;
@@ -185,7 +199,7 @@ namespace PistasModulares
         private void SubirComBolinha(BolhaDeAr bolha, float agora)
         {
             Bolinha passageira = bolha.passageira;
-            if (passageira == null || !passageira.Corpo.simulated)
+            if (passageira == null || !passageira.Corpo.simulated || passageira.Corpo.bodyType != RigidbodyType2D.Dynamic)
             {
                 Estourar(bolha, agora, frear: false);
                 return;
@@ -203,7 +217,13 @@ namespace PistasModulares
             }
 
             bool atingiuSuperficie = centro.y + bolha.raio >= SuperficieDaBolha(centro.x);
-            if (atingiuSuperficie || PrimeiroContatoDaBolha(anterior, centro, bolha.raio, corpo, out _) != null)
+            if (atingiuSuperficie || PrimeiroContatoDaBolha(anterior, centro, bolha.raio, corpo, out _, bolha.contatosIniciais) != null)
+            {
+                Estourar(bolha, agora);
+                return;
+            }
+
+            if (SubidaBloqueada(bolha, agora))
             {
                 Estourar(bolha, agora);
                 return;
@@ -218,8 +238,33 @@ namespace PistasModulares
 
         private float SuperficieDaBolha(float x) => area.yMin + AlturaDaSuperficie(x - area.xMin, Time.unscaledTime);
 
+        private bool SubidaBloqueada(BolhaDeAr bolha, float agora)
+        {
+            if (bolha.contatosIniciais.Count == 0)
+                return false;
+
+            // A varredura já passou. Um contato da captura volta a contar depois que a bolha se afasta dele.
+            ConsultarContatosDaBolha(bolha.centro, bolha.raio + FolgaParaSeparar);
+            for (int i = bolha.contatosIniciais.Count - 1; i >= 0; i--)
+                if (!contatosDaBolha.Contains(bolha.contatosIniciais[i]))
+                    bolha.contatosIniciais.RemoveAt(i);
+
+            if (bolha.centro.y - bolha.alturaDoUltimoAvanco >= AvancoMinimo)
+            {
+                bolha.alturaDoUltimoAvanco = bolha.centro.y;
+                bolha.instanteDoUltimoAvanco = agora;
+            }
+            return bolha.contatosIniciais.Count > 0 && agora - bolha.instanteDoUltimoAvanco >= TempoDeSubidaBloqueada;
+        }
+
+        private void ConsultarContatosDaBolha(Vector2 centro, float raio)
+        {
+            contatosDaBolha.Clear();
+            fisicaDasBolhas.OverlapCircle(centro, raio, filtroDasBolhas, contatosDaBolha);
+        }
+
         private Collider2D PrimeiroContatoDaBolha(Vector2 origem, Vector2 destino, float raio, Rigidbody2D ignorar,
-            out Vector2 centro)
+            out Vector2 centro, List<Collider2D> contatosIniciais = null)
         {
             centro = destino;
             Vector2 caminho = destino - origem;
@@ -232,7 +277,7 @@ namespace PistasModulares
                 float distancia = float.PositiveInfinity;
                 foreach (RaycastHit2D impacto in impactosDaBolha)
                 {
-                    if (!ContaComoContato(impacto.collider, ignorar) || impacto.distance >= distancia)
+                    if (!ContaComoContato(impacto.collider, ignorar, contatosIniciais) || impacto.distance >= distancia)
                         continue;
                     primeiro = impacto.collider;
                     distancia = impacto.distance;
@@ -242,16 +287,16 @@ namespace PistasModulares
                     return primeiro;
             }
 
-            contatosDaBolha.Clear();
-            fisicaDasBolhas.OverlapCircle(destino, raio, filtroDasBolhas, contatosDaBolha);
+            ConsultarContatosDaBolha(destino, raio);
             foreach (Collider2D contato in contatosDaBolha)
-                if (ContaComoContato(contato, ignorar))
+                if (ContaComoContato(contato, ignorar, contatosIniciais))
                     return contato;
             return null;
         }
 
-        private static bool ContaComoContato(Collider2D colisor, Rigidbody2D ignorar) =>
-            colisor != null && !colisor.isTrigger && (ignorar == null || colisor.attachedRigidbody != ignorar);
+        private static bool ContaComoContato(Collider2D colisor, Rigidbody2D ignorar, List<Collider2D> contatosIniciais = null) =>
+            colisor != null && !colisor.isTrigger && (ignorar == null || colisor.attachedRigidbody != ignorar) &&
+            (contatosIniciais == null || !contatosIniciais.Contains(colisor));
 
         private void Estourar(BolhaDeAr bolha, float agora, bool frear = true)
         {
@@ -266,6 +311,7 @@ namespace PistasModulares
                     bolinha.Corpo.linearVelocity = new Vector2(velocidade.x, Mathf.Min(0f, velocidade.y));
                 }
             }
+            bolha.contatosIniciais.Clear();
             bolha.passageira = null;
             bolha.instanteDoEstouro = agora;
             bolha.estado = EstadoDaBolha.Estourando;
