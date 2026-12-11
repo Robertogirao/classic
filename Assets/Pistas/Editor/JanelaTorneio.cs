@@ -33,6 +33,8 @@ namespace PistasModulares
         [SerializeField] private Vector2 posicaoDaRolagem;
         [SerializeField] private string nomes = "";
         [SerializeField] private string aviso;
+        [SerializeField] private QuadroEspecial quadroEspecial;
+        [SerializeField] private int etapaDoQuadroEspecial = 1;
         private QuadroSalvo quadroDeAbertura;
         private string guidDoQuadroDeAbertura;
 
@@ -91,6 +93,8 @@ namespace PistasModulares
                 paleta = CarregarPorGuid<PaletaDeCores>(preferencias.guidDaPaleta);
                 wallpaper = CarregarPorGuid<Texture2D>(preferencias.guidDoWallpaper);
                 guidDoQuadroDeAbertura = preferencias.guidDaAbertura;
+                quadroEspecial = CarregarPorGuid<QuadroEspecial>(preferencias.guidDoQuadroEspecial);
+                etapaDoQuadroEspecial = Mathf.Max(1, preferencias.etapaDoQuadroEspecial);
                 apresentacao = preferencias.apresentacao;
                 pastaDasMusicas = preferencias.pastaDasMusicas;
                 gravarAutomaticamente = preferencias.gravarAutomaticamente;
@@ -138,6 +142,9 @@ namespace PistasModulares
             preferencias.pastaDasMusicas = pastaDasMusicas;
             preferencias.gravarAutomaticamente = gravarAutomaticamente;
             preferencias.guidDaAbertura = guidDoQuadroDeAbertura;
+            preferencias.guidDoQuadroEspecial = quadroEspecial != null
+                ? AssetDatabase.AssetPathToGUID(AssetDatabase.GetAssetPath(quadroEspecial)) : "";
+            preferencias.etapaDoQuadroEspecial = etapaDoQuadroEspecial;
             preferencias.apresentacao = apresentacao;
             preferencias.nomes = nomes;
             preferencias.Gravar();
@@ -189,14 +196,8 @@ namespace PistasModulares
                     aviso = null;
                 }
 
-                var aberturaEscolhida = (QuadroSalvo)EditorGUILayout.ObjectField("Quadro de abertura", quadroDeAbertura,
-                    typeof(QuadroSalvo), false);
-                if (aberturaEscolhida != quadroDeAbertura)
-                    DefinirQuadroDeAbertura(aberturaEscolhida);
-                bool limparAbertura = quadroDeAbertura == null && !string.IsNullOrEmpty(guidDoQuadroDeAbertura) &&
-                    GUILayout.Button("Sortear a abertura");
-                if (limparAbertura)
-                    DefinirQuadroDeAbertura(null);
+                quadroEspecial = (QuadroEspecial)EditorGUILayout.ObjectField("Quadro especial", quadroEspecial,
+                    typeof(QuadroEspecial), false);
 
                 apresentacao.finalAleatorio = EditorGUILayout.Toggle(new GUIContent("Final aleatório",
                     "Sorteia uma das três animações ao revelar a campeã."), apresentacao.finalAleatorio);
@@ -292,6 +293,20 @@ namespace PistasModulares
                 usarSoPacote = EditorGUILayout.Toggle("Usar só o pacote de 20", usarSoPacote);
                 int rodadas = (quantidade + eliminacoes - 2) / eliminacoes;
                 EditorGUILayout.LabelField("Rodadas previstas", rodadas.ToString());
+                if (quadroEspecial != null)
+                    etapaDoQuadroEspecial = EditorGUILayout.IntSlider("Etapa do quadro especial", etapaDoQuadroEspecial, 1, rodadas);
+                bool limparAbertura = false;
+                using (new EditorGUI.DisabledScope(quadroEspecial != null && etapaDoQuadroEspecial == 1))
+                {
+                    var aberturaEscolhida = (QuadroSalvo)EditorGUILayout.ObjectField("Quadro de abertura", quadroDeAbertura,
+                        typeof(QuadroSalvo), false);
+                    if (aberturaEscolhida != quadroDeAbertura)
+                        DefinirQuadroDeAbertura(aberturaEscolhida);
+                    limparAbertura = quadroDeAbertura == null && !string.IsNullOrEmpty(guidDoQuadroDeAbertura) &&
+                        GUILayout.Button("Sortear a abertura");
+                    if (limparAbertura)
+                        DefinirQuadroDeAbertura(null);
+                }
                 if (tema == null)
                 {
                     EditorGUILayout.LabelField("Nomes dos participantes (opcional, um por linha)");
@@ -538,8 +553,14 @@ namespace PistasModulares
 
         private Torneio.Quadro[] Planejar(QuadroSalvo[] registros, int sementeDoTorneio)
         {
+            int rodadas = (quantidade + eliminacoes - 2) / eliminacoes;
+            int rodadaEspecial = quadroEspecial != null ? Mathf.Clamp(etapaDoQuadroEspecial, 1, rodadas) - 1 : -1;
+            int indiceEspecial = rodadaEspecial >= 0 ? registros.Length : -1;
+            if (rodadaEspecial >= 0 && !quadroEspecial.Validar(quantidade - rodadaEspecial * eliminacoes, out aviso))
+                return null;
+
             int indiceDaAbertura = -1;
-            if (!string.IsNullOrEmpty(guidDoQuadroDeAbertura) || quadroDeAbertura != null)
+            if (rodadaEspecial != 0 && (!string.IsNullOrEmpty(guidDoQuadroDeAbertura) || quadroDeAbertura != null))
             {
                 indiceDaAbertura = Array.FindIndex(registros, registro => registro == quadroDeAbertura);
                 if (indiceDaAbertura < 0)
@@ -564,6 +585,11 @@ namespace PistasModulares
             var sorteio = new System.Random(sementeDoTorneio);
             for (int restantes = quantidade; restantes > 1; restantes -= eliminacoes)
             {
+                if (candidatos.Count == rodadaEspecial)
+                {
+                    candidatos.Add(new[] { indiceEspecial });
+                    continue;
+                }
                 if (restantes == quantidade && indiceDaAbertura >= 0)
                 {
                     candidatos.Add(new[] { indiceDaAbertura });
@@ -587,9 +613,10 @@ namespace PistasModulares
                 candidatos.Add(disponiveis);
             }
 
-            var rodadasPorQuadro = Enumerable.Repeat(-1, registros.Length).ToArray();
+            int totalDeOpcoes = registros.Length + (rodadaEspecial >= 0 ? 1 : 0);
+            var rodadasPorQuadro = Enumerable.Repeat(-1, totalDeOpcoes).ToArray();
             for (int rodada = 0; rodada < candidatos.Count; rodada++)
-                AtribuirQuadro(rodada, candidatos, rodadasPorQuadro, new bool[registros.Length]);
+                AtribuirQuadro(rodada, candidatos, rodadasPorQuadro, new bool[totalDeOpcoes]);
 
             var escolhidos = Enumerable.Repeat(-1, candidatos.Count).ToArray();
             for (int quadro = 0; quadro < rodadasPorQuadro.Length; quadro++)
@@ -613,7 +640,7 @@ namespace PistasModulares
                     .DefaultIfEmpty(candidatos[rodada][0]).First();
             }
 
-            return escolhidos.Select(i => new Torneio.Quadro
+            return escolhidos.Select(i => i == indiceEspecial ? quadroEspecial.Descrever() : new Torneio.Quadro
             {
                 nome = registros[i].Nome,
                 caminho = caminhos[i]

@@ -69,6 +69,7 @@ namespace PistasModulares
         {
             public string nome;
             public string caminho;
+            public EnchimentoDaPista agua;
         }
 
         public enum EstiloDaEntrada
@@ -586,7 +587,7 @@ namespace PistasModulares
                     (participantes[j], participantes[outro]) = (participantes[outro], participantes[j]);
                 }
                 bool iniciarSemAbertura = etapa == 1 && !mostrarAbertura;
-                bool segurarLargada = aguardarLargada || (iniciarSemAbertura &&
+                bool segurarLargada = quadro.agua.Ativo || aguardarLargada || (iniciarSemAbertura &&
                     (apresentacao.iniciarGravacao != null || apresentacao.UsaPastaDeMusicas));
                 pista.IniciarRodada(participantes, eliminacoes, unchecked(semente + i), segurarLargada,
                     () => apresentacao.PrepararCameraDaPista(cameraDaPista, cena));
@@ -598,7 +599,18 @@ namespace PistasModulares
                         yield break;
                 }
 
-                if (aguardarLargada)
+                if (quadro.agua.Ativo && pista != null && pista.isActiveAndEnabled)
+                {
+                    AguaDoQuadro agua = AguaDoQuadro.Criar(pista, cameraDaPista, quadro.agua);
+                    if (agua == null)
+                    {
+                        mensagem = textosEmIngles ? $"Could not set up the water in {quadro.nome}."
+                            : $"Não foi possível preparar a água em {quadro.nome}.";
+                        yield break;
+                    }
+                    yield return agua.EncherAntesDaLargada(aguardarLargada ? espera : 0f);
+                }
+                else if (aguardarLargada)
                     yield return new WaitForSecondsRealtime(espera);
                 if (segurarLargada && pista != null && pista.isActiveAndEnabled)
                     pista.SoltarLargada();
