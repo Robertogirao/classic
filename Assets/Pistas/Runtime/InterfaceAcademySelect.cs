@@ -11,17 +11,15 @@ namespace PistasModulares
         }
 
         private static GUIStyle numeroDaEtapaDoAcademy;
-        private static GUIStyle contagemDoAcademy;
-        private static GUIStyle classificacaoDoAcademy;
-        private static GUIStyle marcaDoAcademy;
-
-        private static Color LaranjaDoAcademy => ZappyVisual.Telas.destaqueNoGrupo;
+        private static GUIStyle contagemEmDuasLinhas;
+        private static GUIStyle rotuloEmDuasLinhas;
+        private static GUIStyle marcaClara;
 
         private static void DesenharEtapaDoAcademy(Rect area, int etapa, bool final)
         {
             var placa = new Rect(area.x, area.y, Mathf.Min(168f, area.width), area.height);
             DesenharMolduraArredondada(placa, ZappyVisual.Surface, Moldura, 5f);
-            DesenharFaixaDoAcademy(placa, ZappyVisual.Blue);
+            DesenharFileteInferior(placa, ZappyVisual.Blue);
             DesenharBandeiraDoAcademy(new Rect(placa.x + 9f, placa.y + 5f, 19f, placa.height - 10f));
 
             textoDaEtapa ??= CriarRotulo(ZappyVisual.SecondaryFont, 16, TextAnchor.MiddleLeft);
@@ -34,81 +32,55 @@ namespace PistasModulares
             Textura(new Rect(divisoria, placa.y + 5f, 1f, placa.height - 11f), Texture2D.whiteTexture, Moldura);
             numeroDaEtapaDoAcademy ??= CriarRotulo(ZappyVisual.ScoreFont, 23, TextAnchor.MiddleCenter);
             Rotulo(new Rect(divisoria + 1f, placa.y, 44f, placa.height - 2f), etapa.ToString(),
-                numeroDaEtapaDoAcademy, LaranjaDoAcademy);
+                numeroDaEtapaDoAcademy, ZappyVisual.Telas.destaqueNoGrupo);
         }
 
-        private static void DesenharClassificacaoDoAcademy(Rect area, int classificadas, int vagas)
+        private static void DesenharClassificacaoEmDuasLinhas(Rect area, int classificadas, int vagas, Color faixa)
         {
             float largura = Mathf.Min(158f, area.width);
             var placa = new Rect(area.xMax - largura, area.y, largura, 44f);
             bool completo = vagas > 0 && classificadas == vagas;
             Color fundo = completo ? Color.Lerp(ZappyVisual.ScoreWell, ZappyVisual.Yellow, 0.38f) : ZappyVisual.ScoreWell;
             DesenharMolduraArredondada(placa, fundo, Moldura, 6f);
-            Textura(new Rect(placa.xMax - 4f, placa.y + 5f, 2f, placa.height - 10f), Texture2D.whiteTexture, LaranjaDoAcademy);
+            Textura(new Rect(placa.xMax - 4f, placa.y + 5f, 2f, placa.height - 10f), Texture2D.whiteTexture, faixa);
 
-            contagemDoAcademy ??= CriarRotulo(ZappyVisual.ScoreFont, 24, TextAnchor.MiddleRight);
-            classificacaoDoAcademy ??= CriarRotulo(ZappyVisual.SecondaryFont, 11, TextAnchor.MiddleRight);
+            contagemEmDuasLinhas ??= CriarRotulo(ZappyVisual.ScoreFont, 24, TextAnchor.MiddleRight);
+            rotuloEmDuasLinhas ??= CriarRotulo(ZappyVisual.SecondaryFont, 11, TextAnchor.MiddleRight);
             Rotulo(new Rect(placa.x + 7f, placa.y + 2f, largura - 17f, 26f),
-                $"{classificadas}/{vagas}", contagemDoAcademy, ZappyVisual.Blue);
+                $"{classificadas}/{vagas}", contagemEmDuasLinhas, ZappyVisual.Blue);
             Rotulo(new Rect(placa.x + 7f, placa.y + 28f, largura - 17f, 13f),
-                "QUALIFIED", classificacaoDoAcademy, ZappyVisual.Background);
+                "QUALIFIED", rotuloEmDuasLinhas, ZappyVisual.Background);
         }
 
-        private static void DesenharCartaoDoAcademy(Rect area, bool emDestaque, float opacidade)
+        private static void DesenharCartaoClaro(Rect area, bool emDestaque, Color faixa, float opacidade)
         {
             Color fundo = emDestaque ? Color.Lerp(ZappyVisual.Surface, ZappyVisual.Yellow, 0.28f) : ZappyVisual.Surface;
             DesenharMolduraArredondada(area, fundo, Moldura, 7f, opacidade);
-            DesenharFaixaDoAcademy(area, emDestaque ? LaranjaDoAcademy : ZappyVisual.Blue, opacidade);
+            DesenharFileteInferior(area, emDestaque ? ZappyVisual.Telas.destaqueNoGrupo : faixa, opacidade);
         }
 
-        private static void DesenharEtiquetaDoAcademy(Rect area, string rotulo, GUIStyle estilo, bool resultado)
+        private static void DesenharEtiquetaClara(Rect area, string rotulo, GUIStyle estilo, bool resultado)
         {
             Color fundo = resultado ? Color.Lerp(ZappyVisual.Surface, ZappyVisual.Yellow, 0.28f) : ZappyVisual.Surface;
             DesenharMolduraArredondada(area, fundo, Moldura, 6f);
-            DesenharFaixaDoAcademy(area, resultado ? ZappyVisual.Blue : LaranjaDoAcademy);
-            DesenharRotuloDoAcademy(area, rotulo.ToUpperInvariant(), estilo);
+            DesenharFileteInferior(area, resultado ? ZappyVisual.Blue : ZappyVisual.Telas.destaqueNoGrupo);
+            RotuloComNumeroEmDestaque(area, rotulo.ToUpperInvariant(), estilo, ZappyVisual.Background, ZappyVisual.Telas.destaqueNoGrupo);
         }
 
-        private static void DesenharMarcaDoAcademy(Rect area, GUIStyle estilo)
+        private static void DesenharMarcaClara(Rect area, string marca, GUIStyle estilo, int inicioDoNumero)
         {
             if (Event.current.type != EventType.Repaint)
                 return;
 
             if (estilo == null)
             {
-                marcaDoAcademy ??= CriarRotulo(ZappyVisual.HeadingFont, 26, TextAnchor.MiddleCenter);
-                estilo = marcaDoAcademy;
+                marcaClara ??= CriarRotulo(ZappyVisual.HeadingFont, 26, TextAnchor.MiddleCenter);
+                estilo = marcaClara;
             }
-            DesenharRotuloDoAcademy(area, ZappyVisual.Telas.NomeDoCanal, estilo);
+            RotuloComNumeroEmDestaque(area, marca, estilo, ZappyVisual.Background, ZappyVisual.Telas.destaqueNoGrupo, inicioDoNumero);
         }
 
-        private static void DesenharRotuloDoAcademy(Rect area, string texto, GUIStyle estilo)
-        {
-            if (Event.current.type != EventType.Repaint)
-                return;
-
-            int espaco = texto.IndexOf(' ');
-            string numero = espaco > 0 ? texto.Substring(0, espaco) : null;
-            if (!int.TryParse(numero, out _))
-            {
-                Rotulo(area, texto, estilo, ZappyVisual.Background);
-                return;
-            }
-
-            bool richText = estilo.richText;
-            estilo.richText = true;
-            try
-            {
-                string destaque = ColorUtility.ToHtmlStringRGB(LaranjaDoAcademy);
-                Rotulo(area, $"<color=#{destaque}>{numero}</color>{texto.Substring(espaco)}", estilo, ZappyVisual.Background);
-            }
-            finally
-            {
-                estilo.richText = richText;
-            }
-        }
-
-        private static void DesenharFaixaDoAcademy(Rect area, Color cor, float opacidade = 1f)
+        private static void DesenharFileteInferior(Rect area, Color cor, float opacidade = 1f)
         {
             if (area.width <= 12f || area.height <= 8f)
                 return;
@@ -122,7 +94,7 @@ namespace PistasModulares
             float lado = Mathf.Min(area.width, area.height) - 4f;
             var placa = new Rect(area.center.x - lado * 0.5f, area.center.y - lado * 0.5f, lado, lado);
             DesenharMolduraArredondada(placa, ZappyVisual.Surface, Moldura, 5f);
-            DesenharFaixaDoAcademy(placa, ZappyVisual.Blue);
+            DesenharFileteInferior(placa, ZappyVisual.Blue);
             float margem = lado * 0.21f;
             DesenharBandeiraDoAcademy(new Rect(placa.x + margem, placa.y + margem, lado - 2f * margem, lado - 2f * margem));
         }

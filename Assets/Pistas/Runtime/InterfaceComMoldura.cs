@@ -48,12 +48,14 @@ namespace PistasModulares
             PaletaDeCores.IdentidadeDaInterface.ComicClash => ZappyVisual.Background,
             PaletaDeCores.IdentidadeDaInterface.AcademySelect => Color.Lerp(ZappyVisual.Blue, ZappyVisual.Surface, 0.47f),
             PaletaDeCores.IdentidadeDaInterface.TrophyRoom => Color.Lerp(ZappyVisual.Yellow, ZappyVisual.Brand, 0.29f),
+            PaletaDeCores.IdentidadeDaInterface.LegendArchive => Color.Lerp(ZappyVisual.Telas.destaqueNoGrupo, ZappyVisual.Surface, 0.48f),
             _ => Color.Lerp(ZappyVisual.Surface, ZappyVisual.Yellow, 0.65f)
         };
         internal static Color CorDoAroDoRetrato => ZappyVisual.Telas.IdentidadeAtiva switch
         {
             PaletaDeCores.IdentidadeDaInterface.DerbyNight or PaletaDeCores.IdentidadeDaInterface.ComicClash => Moldura,
             PaletaDeCores.IdentidadeDaInterface.AcademySelect => ZappyVisual.Blue,
+            PaletaDeCores.IdentidadeDaInterface.LegendArchive => ZappyVisual.Telas.destaqueNoGrupo,
             _ => ZappyVisual.Yellow
         };
         private static Color Marfim => Color.Lerp(ZappyVisual.White, ZappyVisual.Yellow, 0.22f);
@@ -66,6 +68,7 @@ namespace PistasModulares
             PaletaDeCores.IdentidadeDaInterface.ComicClash => ZappyVisual.Yellow,
             PaletaDeCores.IdentidadeDaInterface.AcademySelect => ZappyVisual.Yellow,
             PaletaDeCores.IdentidadeDaInterface.TrophyRoom => ZappyVisual.Yellow,
+            PaletaDeCores.IdentidadeDaInterface.LegendArchive => ZappyVisual.Yellow,
             _ => ZappyVisual.White
         };
 
@@ -74,6 +77,11 @@ namespace PistasModulares
             if (Event.current.type != EventType.Repaint)
                 return;
 
+            if (ZappyVisual.UsaLegendArchive)
+            {
+                DesenharEtapaDoLegendArchive(area, etapa, final);
+                return;
+            }
             if (ZappyVisual.UsaTrophyRoom)
             {
                 DesenharEtapaDoTrophyRoom(area, etapa, final);
@@ -127,9 +135,10 @@ namespace PistasModulares
                 DesenharClassificacaoDoTrophyRoom(area, classificadas, vagas);
                 return;
             }
-            if (ZappyVisual.UsaAcademySelect)
+            if (ZappyVisual.UsaAcademySelect || ZappyVisual.UsaLegendArchive)
             {
-                DesenharClassificacaoDoAcademy(area, classificadas, vagas);
+                Color faixa = ZappyVisual.UsaLegendArchive ? CianoDoLegendArchive : ZappyVisual.Telas.destaqueNoGrupo;
+                DesenharClassificacaoEmDuasLinhas(area, classificadas, vagas, faixa);
                 return;
             }
             if (ZappyVisual.UsaComicClash)
@@ -175,7 +184,7 @@ namespace PistasModulares
                 DesenharPlacaDoHardwood(area, ZappyVisual.ScoreWell);
             else if (ZappyVisual.UsaOceanCup)
                 DesenharPlacarDoOcean(area);
-            else if (ZappyVisual.UsaAcademySelect)
+            else if (ZappyVisual.UsaAcademySelect || ZappyVisual.UsaLegendArchive)
                 DesenharMolduraArredondada(area, ZappyVisual.Blue, Moldura, 4f);
             else if (ZappyVisual.UsaTrophyRoom)
                 DesenharPlacaDoTrophyRoom(area);
@@ -209,7 +218,7 @@ namespace PistasModulares
         {
             float largura = Mathf.Min(46f, area.width);
             var etiqueta = new Rect(area.center.x - largura * 0.5f, area.y, largura, area.height);
-            if (ZappyVisual.UsaAcademySelect)
+            if (ZappyVisual.UsaAcademySelect || ZappyVisual.UsaLegendArchive)
             {
                 Color cor = lugar == 1 ? ZappyVisual.Yellow : ZappyVisual.White;
                 DesenharMolduraArredondada(etiqueta, ZappyVisual.Brand, lugar == 1 ? cor : Moldura, 3f);
@@ -239,9 +248,10 @@ namespace PistasModulares
 
         internal static void DesenharCartao(Rect area, bool emDestaque = false, float opacidade = 1f)
         {
-            if (ZappyVisual.UsaAcademySelect)
+            if (ZappyVisual.UsaAcademySelect || ZappyVisual.UsaLegendArchive)
             {
-                DesenharCartaoDoAcademy(area, emDestaque, opacidade);
+                Color faixa = ZappyVisual.UsaLegendArchive ? Moldura : ZappyVisual.Blue;
+                DesenharCartaoClaro(area, emDestaque, faixa, opacidade);
                 return;
             }
             if (ZappyVisual.UsaComicClash)
@@ -274,9 +284,9 @@ namespace PistasModulares
                 DesenharEtiquetaDoTrophyRoom(area, rotulo, estilo, resultado);
                 return;
             }
-            if (ZappyVisual.UsaAcademySelect)
+            if (ZappyVisual.UsaAcademySelect || ZappyVisual.UsaLegendArchive)
             {
-                DesenharEtiquetaDoAcademy(area, rotulo, estilo, resultado);
+                DesenharEtiquetaClara(area, rotulo, estilo, resultado);
                 return;
             }
             if (ZappyVisual.UsaComicClash)
@@ -321,7 +331,7 @@ namespace PistasModulares
                 DesenharQuadroDoComicClash(area, fundo, borda, Moldura, opacidade);
                 return;
             }
-            if (ZappyVisual.UsaOceanCup || ZappyVisual.UsaAcademySelect || ZappyVisual.UsaTrophyRoom)
+            if (ZappyVisual.UsaOceanCup || ZappyVisual.UsaAcademySelect || ZappyVisual.UsaTrophyRoom || ZappyVisual.UsaLegendArchive)
             {
                 DesenharMolduraArredondada(area, fundo, borda, 6f, opacidade);
                 return;
@@ -340,6 +350,11 @@ namespace PistasModulares
             if (Event.current.type != EventType.Repaint)
                 return;
 
+            if (ZappyVisual.UsaLegendArchive)
+            {
+                DesenharOrbitaDoLegendArchive(area);
+                return;
+            }
             if (ZappyVisual.UsaTrophyRoom)
             {
                 DesenharTrofeuDoTrophyRoom(area);
@@ -397,6 +412,7 @@ namespace PistasModulares
                 PaletaDeCores.IdentidadeDaInterface.ComicClash => ArteDoComicClash.FundoDasTelas,
                 PaletaDeCores.IdentidadeDaInterface.AcademySelect => ArteDoAcademy.FundoDasTelas,
                 PaletaDeCores.IdentidadeDaInterface.TrophyRoom => ArteDoTrophyRoom.FundoDasTelas,
+                PaletaDeCores.IdentidadeDaInterface.LegendArchive => ArteDoLegendArchive.FundoDasTelas,
                 _ => ArteDoGreatHall.Arquitetura
             };
             if (arte != null)
@@ -407,8 +423,12 @@ namespace PistasModulares
         {
             if (ZappyVisual.UsaTrophyRoom)
                 DesenharMarcaDoTrophyRoom(area, estilo);
-            else if (ZappyVisual.UsaAcademySelect)
-                DesenharMarcaDoAcademy(area, estilo);
+            else if (ZappyVisual.UsaAcademySelect || ZappyVisual.UsaLegendArchive)
+            {
+                string marca = ZappyVisual.Telas.NomeDoCanal;
+                int inicioDoNumero = ZappyVisual.UsaLegendArchive && marca.StartsWith("All ", StringComparison.Ordinal) ? 4 : 0;
+                DesenharMarcaClara(area, marca, estilo, inicioDoNumero);
+            }
             else if (ZappyVisual.UsaComicClash)
                 DesenharMarcaDoComicClash(area, estilo);
         }
@@ -459,6 +479,34 @@ namespace PistasModulares
             estilo.normal.textColor = cor;
             GUI.Label(area, texto, estilo);
             estilo.normal.textColor = anterior;
+        }
+
+        private static void RotuloComNumeroEmDestaque(Rect area, string texto, GUIStyle estilo, Color cor,
+            Color destaque, int inicioDoNumero = 0)
+        {
+            if (Event.current.type != EventType.Repaint)
+                return;
+
+            int fimDoNumero = texto.IndexOf(' ', inicioDoNumero);
+            string numero = fimDoNumero > inicioDoNumero ? texto.Substring(inicioDoNumero, fimDoNumero - inicioDoNumero) : null;
+            if (!int.TryParse(numero, out _))
+            {
+                Rotulo(area, texto, estilo, cor);
+                return;
+            }
+
+            bool richText = estilo.richText;
+            estilo.richText = true;
+            try
+            {
+                string hex = ColorUtility.ToHtmlStringRGB(destaque);
+                Rotulo(area, $"{texto.Substring(0, inicioDoNumero)}<color=#{hex}>{numero}</color>{texto.Substring(fimDoNumero)}",
+                    estilo, cor);
+            }
+            finally
+            {
+                estilo.richText = richText;
+            }
         }
 
         private static GUIStyle CriarRotulo(Font fonte, int tamanho, TextAnchor alinhamento)

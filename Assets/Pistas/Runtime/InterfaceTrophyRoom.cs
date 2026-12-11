@@ -61,7 +61,7 @@ namespace PistasModulares
         private static void DesenharEtiquetaDoTrophyRoom(Rect area, string rotulo, GUIStyle estilo, bool resultado)
         {
             DesenharMolduraArredondada(area, ZappyVisual.ScoreWell, resultado ? ZappyVisual.Yellow : Moldura, 8f);
-            DesenharRotuloDoTrophyRoom(area, rotulo.ToUpperInvariant(), estilo,
+            RotuloComNumeroEmDestaque(area, rotulo.ToUpperInvariant(), estilo,
                 resultado ? ZappyVisual.Yellow : ZappyVisual.White, ZappyVisual.Blue);
         }
 
@@ -78,35 +78,7 @@ namespace PistasModulares
 
             string marca = ZappyVisual.Telas.NomeDoCanal;
             int inicioDoNumero = marca.StartsWith("All ", StringComparison.Ordinal) ? 4 : 0;
-            DesenharRotuloDoTrophyRoom(area, marca, estilo, ZappyVisual.White, ZappyVisual.Yellow, inicioDoNumero);
-        }
-
-        private static void DesenharRotuloDoTrophyRoom(Rect area, string texto, GUIStyle estilo, Color cor,
-            Color destaque, int inicioDoNumero = 0)
-        {
-            if (Event.current.type != EventType.Repaint)
-                return;
-
-            int fimDoNumero = texto.IndexOf(' ', inicioDoNumero);
-            string numero = fimDoNumero > inicioDoNumero ? texto.Substring(inicioDoNumero, fimDoNumero - inicioDoNumero) : null;
-            if (!int.TryParse(numero, out _))
-            {
-                Rotulo(area, texto, estilo, cor);
-                return;
-            }
-
-            bool richText = estilo.richText;
-            estilo.richText = true;
-            try
-            {
-                string hex = ColorUtility.ToHtmlStringRGB(destaque);
-                Rotulo(area, $"{texto.Substring(0, inicioDoNumero)}<color=#{hex}>{numero}</color>{texto.Substring(fimDoNumero)}",
-                    estilo, cor);
-            }
-            finally
-            {
-                estilo.richText = richText;
-            }
+            RotuloComNumeroEmDestaque(area, marca, estilo, ZappyVisual.White, ZappyVisual.Yellow, inicioDoNumero);
         }
 
         private static void DesenharTrofeuDoTrophyRoom(Rect area)

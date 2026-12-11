@@ -23,13 +23,14 @@ namespace PistasModulares
         internal static bool UsaComicClash => Telas.IdentidadeAtiva == PaletaDeCores.IdentidadeDaInterface.ComicClash;
         internal static bool UsaAcademySelect => Telas.IdentidadeAtiva == PaletaDeCores.IdentidadeDaInterface.AcademySelect;
         internal static bool UsaTrophyRoom => Telas.IdentidadeAtiva == PaletaDeCores.IdentidadeDaInterface.TrophyRoom;
-        internal static bool UsaPaineisClaros => UsaComicClash || UsaAcademySelect;
+        internal static bool UsaLegendArchive => Telas.IdentidadeAtiva == PaletaDeCores.IdentidadeDaInterface.LegendArchive;
+        internal static bool UsaPaineisClaros => UsaComicClash || UsaAcademySelect || UsaLegendArchive;
         internal static bool UsaMarcaDaPaleta => UsaPaineisClaros || UsaTrophyRoom;
         internal static bool UsaInterfaceComMoldura => Telas.IdentidadeAtiva is PaletaDeCores.IdentidadeDaInterface.GreatHall
             or PaletaDeCores.IdentidadeDaInterface.CupHeritage or PaletaDeCores.IdentidadeDaInterface.DerbyNight
             or PaletaDeCores.IdentidadeDaInterface.HardwoodClassic or PaletaDeCores.IdentidadeDaInterface.OceanCup
             or PaletaDeCores.IdentidadeDaInterface.ComicClash or PaletaDeCores.IdentidadeDaInterface.AcademySelect
-            or PaletaDeCores.IdentidadeDaInterface.TrophyRoom;
+            or PaletaDeCores.IdentidadeDaInterface.TrophyRoom or PaletaDeCores.IdentidadeDaInterface.LegendArchive;
 
         internal static Color Background => Telas.fundoDoRanking;
         internal static Color Surface => Telas.baseDosPaineis;
@@ -236,7 +237,7 @@ namespace PistasModulares
                 Color baseDoPainel = Telas.IdentidadeAtiva switch
                 {
                     PaletaDeCores.IdentidadeDaInterface.ComicClash => ScoreWell,
-                    PaletaDeCores.IdentidadeDaInterface.AcademySelect => Background,
+                    PaletaDeCores.IdentidadeDaInterface.AcademySelect or PaletaDeCores.IdentidadeDaInterface.LegendArchive => Background,
                     _ => Surface
                 };
                 Color fundo = Color.Lerp(baseDoPainel, accent, 0.22f);
