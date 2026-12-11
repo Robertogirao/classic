@@ -22,11 +22,14 @@ namespace PistasModulares
         internal static bool UsaOceanCup => Telas.IdentidadeAtiva == PaletaDeCores.IdentidadeDaInterface.OceanCup;
         internal static bool UsaComicClash => Telas.IdentidadeAtiva == PaletaDeCores.IdentidadeDaInterface.ComicClash;
         internal static bool UsaAcademySelect => Telas.IdentidadeAtiva == PaletaDeCores.IdentidadeDaInterface.AcademySelect;
+        internal static bool UsaTrophyRoom => Telas.IdentidadeAtiva == PaletaDeCores.IdentidadeDaInterface.TrophyRoom;
         internal static bool UsaPaineisClaros => UsaComicClash || UsaAcademySelect;
+        internal static bool UsaMarcaDaPaleta => UsaPaineisClaros || UsaTrophyRoom;
         internal static bool UsaInterfaceComMoldura => Telas.IdentidadeAtiva is PaletaDeCores.IdentidadeDaInterface.GreatHall
             or PaletaDeCores.IdentidadeDaInterface.CupHeritage or PaletaDeCores.IdentidadeDaInterface.DerbyNight
             or PaletaDeCores.IdentidadeDaInterface.HardwoodClassic or PaletaDeCores.IdentidadeDaInterface.OceanCup
-            or PaletaDeCores.IdentidadeDaInterface.ComicClash or PaletaDeCores.IdentidadeDaInterface.AcademySelect;
+            or PaletaDeCores.IdentidadeDaInterface.ComicClash or PaletaDeCores.IdentidadeDaInterface.AcademySelect
+            or PaletaDeCores.IdentidadeDaInterface.TrophyRoom;
 
         internal static Color Background => Telas.fundoDoRanking;
         internal static Color Surface => Telas.baseDosPaineis;

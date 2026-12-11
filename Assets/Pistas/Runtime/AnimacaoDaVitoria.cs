@@ -19,7 +19,7 @@ namespace PistasModulares
         private static readonly Color Luz = new Color32(255, 235, 197, 255);
         private static readonly Color Sombra = new Color32(10, 13, 29, 255);
         private static bool UsaLuzDaPaleta => ZappyVisual.UsaDerbyNight || ZappyVisual.UsaHardwoodClassic
-            || ZappyVisual.UsaOceanCup || ZappyVisual.UsaPaineisClaros;
+            || ZappyVisual.UsaOceanCup || ZappyVisual.UsaPaineisClaros || ZappyVisual.UsaTrophyRoom;
         private static Color CorDoHalo => UsaLuzDaPaleta ? ZappyVisual.Yellow : Dourado;
         private static Color CorDaLuz => UsaLuzDaPaleta
             ? Color.Lerp(ZappyVisual.White, ZappyVisual.Yellow, 0.45f) : Luz;

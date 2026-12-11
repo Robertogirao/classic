@@ -38,7 +38,8 @@ namespace PistasModulares
                     InterfaceCourtsideLive.DesenharAro(area, InterfaceCourtsideLive.Ciano, opacidade);
                 else if (ArteDaAbertura.Contorno != null)
                 {
-                    Color contorno = ZappyVisual.UsaHardwoodClassic || ZappyVisual.UsaOceanCup || ZappyVisual.UsaPaineisClaros
+                    Color contorno = ZappyVisual.UsaHardwoodClassic || ZappyVisual.UsaOceanCup
+                        || ZappyVisual.UsaPaineisClaros || ZappyVisual.UsaTrophyRoom
                         ? InterfaceComMoldura.CorDoAroDoRetrato : Color.white;
                     GUI.color = PaletaDeCores.ComAlpha(contorno, opacidade);
                     GUI.DrawTexture(area, ArteDaAbertura.Contorno, ScaleMode.ScaleToFit, true);

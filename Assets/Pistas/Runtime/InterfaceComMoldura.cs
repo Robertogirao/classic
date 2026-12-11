@@ -47,6 +47,7 @@ namespace PistasModulares
             PaletaDeCores.IdentidadeDaInterface.OceanCup => Color.Lerp(ZappyVisual.Surface, ZappyVisual.Yellow, 0.66f),
             PaletaDeCores.IdentidadeDaInterface.ComicClash => ZappyVisual.Background,
             PaletaDeCores.IdentidadeDaInterface.AcademySelect => Color.Lerp(ZappyVisual.Blue, ZappyVisual.Surface, 0.47f),
+            PaletaDeCores.IdentidadeDaInterface.TrophyRoom => Color.Lerp(ZappyVisual.Yellow, ZappyVisual.Brand, 0.29f),
             _ => Color.Lerp(ZappyVisual.Surface, ZappyVisual.Yellow, 0.65f)
         };
         internal static Color CorDoAroDoRetrato => ZappyVisual.Telas.IdentidadeAtiva switch
@@ -64,6 +65,7 @@ namespace PistasModulares
             PaletaDeCores.IdentidadeDaInterface.OceanCup => ZappyVisual.Yellow,
             PaletaDeCores.IdentidadeDaInterface.ComicClash => ZappyVisual.Yellow,
             PaletaDeCores.IdentidadeDaInterface.AcademySelect => ZappyVisual.Yellow,
+            PaletaDeCores.IdentidadeDaInterface.TrophyRoom => ZappyVisual.Yellow,
             _ => ZappyVisual.White
         };
 
@@ -72,6 +74,11 @@ namespace PistasModulares
             if (Event.current.type != EventType.Repaint)
                 return;
 
+            if (ZappyVisual.UsaTrophyRoom)
+            {
+                DesenharEtapaDoTrophyRoom(area, etapa, final);
+                return;
+            }
             if (ZappyVisual.UsaAcademySelect)
             {
                 DesenharEtapaDoAcademy(area, etapa, final);
@@ -115,6 +122,11 @@ namespace PistasModulares
             if (Event.current.type != EventType.Repaint)
                 return;
 
+            if (ZappyVisual.UsaTrophyRoom)
+            {
+                DesenharClassificacaoDoTrophyRoom(area, classificadas, vagas);
+                return;
+            }
             if (ZappyVisual.UsaAcademySelect)
             {
                 DesenharClassificacaoDoAcademy(area, classificadas, vagas);
@@ -165,6 +177,8 @@ namespace PistasModulares
                 DesenharPlacarDoOcean(area);
             else if (ZappyVisual.UsaAcademySelect)
                 DesenharMolduraArredondada(area, ZappyVisual.Blue, Moldura, 4f);
+            else if (ZappyVisual.UsaTrophyRoom)
+                DesenharPlacaDoTrophyRoom(area);
             else if (ZappyVisual.UsaComicClash)
                 DesenharMoldura(area, ZappyVisual.Blue, Moldura, Texture2D.whiteTexture);
             else
@@ -216,8 +230,9 @@ namespace PistasModulares
         internal static void DesenharNumeroNaPista(Rect area, string numero, GUIStyle estilo, Color bolinha)
         {
             var sombra = new Rect(area.x + 1f, area.y + 1f, area.width, area.height);
-            Color cor = ZappyVisual.UsaPaineisClaros ? AnimacaoDaVitoria.TextoLegivel(bolinha, ZappyVisual.Background) : ZappyVisual.White;
-            Color contorno = ZappyVisual.UsaPaineisClaros ? AnimacaoDaVitoria.TextoLegivel(cor, ZappyVisual.Background) : ZappyVisual.ScoreWell;
+            bool adaptarContraste = ZappyVisual.UsaPaineisClaros || ZappyVisual.UsaTrophyRoom;
+            Color cor = adaptarContraste ? AnimacaoDaVitoria.TextoLegivel(bolinha, ZappyVisual.Background) : ZappyVisual.White;
+            Color contorno = adaptarContraste ? AnimacaoDaVitoria.TextoLegivel(cor, ZappyVisual.Background) : ZappyVisual.ScoreWell;
             Rotulo(sombra, numero, estilo, contorno);
             Rotulo(area, numero, estilo, cor);
         }
@@ -235,7 +250,7 @@ namespace PistasModulares
                 DesenharQuadroDoComicClash(area, papel, Moldura, emDestaque ? ZappyVisual.Brand : Moldura, opacidade);
                 return;
             }
-            if (ZappyVisual.UsaOceanCup)
+            if (ZappyVisual.UsaOceanCup || ZappyVisual.UsaTrophyRoom)
             {
                 DesenharMolduraArredondada(area, emDestaque ? ZappyVisual.Brand : ZappyVisual.Surface,
                     emDestaque ? ZappyVisual.Yellow : Moldura, 10f, opacidade);
@@ -254,6 +269,11 @@ namespace PistasModulares
 
         internal static void DesenharEtiqueta(Rect area, string rotulo, GUIStyle estilo, bool resultado = false)
         {
+            if (ZappyVisual.UsaTrophyRoom)
+            {
+                DesenharEtiquetaDoTrophyRoom(area, rotulo, estilo, resultado);
+                return;
+            }
             if (ZappyVisual.UsaAcademySelect)
             {
                 DesenharEtiquetaDoAcademy(area, rotulo, estilo, resultado);
@@ -301,7 +321,7 @@ namespace PistasModulares
                 DesenharQuadroDoComicClash(area, fundo, borda, Moldura, opacidade);
                 return;
             }
-            if (ZappyVisual.UsaOceanCup || ZappyVisual.UsaAcademySelect)
+            if (ZappyVisual.UsaOceanCup || ZappyVisual.UsaAcademySelect || ZappyVisual.UsaTrophyRoom)
             {
                 DesenharMolduraArredondada(area, fundo, borda, 6f, opacidade);
                 return;
@@ -320,6 +340,11 @@ namespace PistasModulares
             if (Event.current.type != EventType.Repaint)
                 return;
 
+            if (ZappyVisual.UsaTrophyRoom)
+            {
+                DesenharTrofeuDoTrophyRoom(area);
+                return;
+            }
             if (ZappyVisual.UsaAcademySelect)
             {
                 DesenharEmblemaDoAcademy(area);
@@ -371,6 +396,7 @@ namespace PistasModulares
                 PaletaDeCores.IdentidadeDaInterface.OceanCup => ArteDoOcean.FundoDasTelas,
                 PaletaDeCores.IdentidadeDaInterface.ComicClash => ArteDoComicClash.FundoDasTelas,
                 PaletaDeCores.IdentidadeDaInterface.AcademySelect => ArteDoAcademy.FundoDasTelas,
+                PaletaDeCores.IdentidadeDaInterface.TrophyRoom => ArteDoTrophyRoom.FundoDasTelas,
                 _ => ArteDoGreatHall.Arquitetura
             };
             if (arte != null)
@@ -379,7 +405,9 @@ namespace PistasModulares
 
         internal static void DesenharMarcaDaPaleta(Rect area, GUIStyle estilo = null)
         {
-            if (ZappyVisual.UsaAcademySelect)
+            if (ZappyVisual.UsaTrophyRoom)
+                DesenharMarcaDoTrophyRoom(area, estilo);
+            else if (ZappyVisual.UsaAcademySelect)
                 DesenharMarcaDoAcademy(area, estilo);
             else if (ZappyVisual.UsaComicClash)
                 DesenharMarcaDoComicClash(area, estilo);

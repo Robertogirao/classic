@@ -1045,7 +1045,7 @@ namespace PistasModulares
                 colocacaoDaVencedora = Estilo(ZappyVisual.ScoreFont, 11,
                     ZappyVisual.UsaCourtsideLive ? ZappyVisual.White : DouradoDoPrimeiroLugar);
                 bool soLogoENome = ZappyVisual.Telas.abertura == PaletaDeCores.ModoDeAbertura.LogoENome;
-                marcaDaAbertura = Estilo(ZappyVisual.HeadingFont, ZappyVisual.UsaPaineisClaros && soLogoENome ? 30 : 14,
+                marcaDaAbertura = Estilo(ZappyVisual.HeadingFont, ZappyVisual.UsaMarcaDaPaleta && soLogoENome ? 30 : 14,
                     ZappyVisual.White, TextAnchor.MiddleLeft);
                 if (ZappyVisual.Telas.abertura == PaletaDeCores.ModoDeAbertura.Completa)
                 {
@@ -1172,7 +1172,7 @@ namespace PistasModulares
             Rect areaDoNome = mostrarChamada
                 ? new Rect(xDoNome, 41f, LarguraDoNomeComChamada, 20f)
                 : new Rect(xDoNome, 35f, largura - xDoNome - 25f, 56f);
-            if (ZappyVisual.UsaPaineisClaros)
+            if (ZappyVisual.UsaMarcaDaPaleta)
                 InterfaceComMoldura.DesenharMarcaDaPaleta(areaDoNome, marcaDaAbertura);
             else
                 GUI.Label(areaDoNome, ZappyVisual.Telas.NomeDoCanal, marcaDaAbertura);
@@ -1269,7 +1269,7 @@ namespace PistasModulares
         {
             string rotuloDaEliminacao = textosEmIngles ? "eliminated" : "eliminadas";
             var painel = new Rect(largura * 0.5f - 215f, 25f, 430f, 54f);
-            if (ZappyVisual.UsaPaineisClaros)
+            if (ZappyVisual.UsaMarcaDaPaleta)
             {
                 InterfaceComMoldura.DesenharMarcaDaPaleta(new Rect(painel.x, 5f, painel.width, 31f));
                 painel.yMin = 38f;
@@ -1362,7 +1362,7 @@ namespace PistasModulares
             Rect area = AreaDoDestaque(largura, altura);
             float progresso = ProgressoDaEntradaDaEliminada();
             float y = area.y;
-            if (ZappyVisual.UsaPaineisClaros)
+            if (ZappyVisual.UsaMarcaDaPaleta)
                 InterfaceComMoldura.DesenharMarcaDaPaleta(new Rect(largura * 0.5f - 215f, 14f, 430f, 36f));
             if (ZappyVisual.UsaInterfaceComMoldura)
                 InterfaceComMoldura.DesenharCartao(new Rect(largura * 0.5f - 168f, y - 24f, 336f, 255f),
