@@ -32,7 +32,8 @@ namespace PistasModulares
             [InspectorName("Great Hall")] GreatHall,
             [InspectorName("Cup Heritage")] CupHeritage,
             [InspectorName("Derby Night")] DerbyNight,
-            [InspectorName("Hardwood Classic")] HardwoodClassic
+            [InspectorName("Hardwood Classic")] HardwoodClassic,
+            [InspectorName("Ocean Cup")] OceanCup
         }
 
         [Serializable]
@@ -80,7 +81,7 @@ namespace PistasModulares
 
             public bool ForcaIngles => IdentidadeAtiva is IdentidadeDaInterface.CourtsideLive
                 or IdentidadeDaInterface.GreatHall or IdentidadeDaInterface.CupHeritage or IdentidadeDaInterface.DerbyNight
-                or IdentidadeDaInterface.HardwoodClassic;
+                or IdentidadeDaInterface.HardwoodClassic or IdentidadeDaInterface.OceanCup;
 
             [Header("Interface")]
             [ColorUsage(false)] public Color fundoDoRanking = Rgb(0x0C022C);

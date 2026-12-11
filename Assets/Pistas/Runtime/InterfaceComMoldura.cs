@@ -44,6 +44,7 @@ namespace PistasModulares
             PaletaDeCores.IdentidadeDaInterface.CupHeritage => Color.Lerp(ZappyVisual.Surface, ZappyVisual.Yellow, 0.85f),
             PaletaDeCores.IdentidadeDaInterface.DerbyNight => Color.Lerp(ZappyVisual.Brand, ZappyVisual.Lavender, 0.74f),
             PaletaDeCores.IdentidadeDaInterface.HardwoodClassic => Color.Lerp(ZappyVisual.ScoreWell, ZappyVisual.Yellow, 0.78f),
+            PaletaDeCores.IdentidadeDaInterface.OceanCup => Color.Lerp(ZappyVisual.Surface, ZappyVisual.Yellow, 0.66f),
             _ => Color.Lerp(ZappyVisual.Surface, ZappyVisual.Yellow, 0.65f)
         };
         internal static Color CorDoAroDoRetrato => ZappyVisual.UsaDerbyNight ? Moldura : ZappyVisual.Yellow;
@@ -53,6 +54,7 @@ namespace PistasModulares
             PaletaDeCores.IdentidadeDaInterface.CupHeritage => AnimacaoDaVitoria.TextoLegivel(Marfim, ZappyVisual.Background),
             PaletaDeCores.IdentidadeDaInterface.DerbyNight => ZappyVisual.Yellow,
             PaletaDeCores.IdentidadeDaInterface.HardwoodClassic => ZappyVisual.Yellow,
+            PaletaDeCores.IdentidadeDaInterface.OceanCup => ZappyVisual.Yellow,
             _ => ZappyVisual.White
         };
 
@@ -61,6 +63,11 @@ namespace PistasModulares
             if (Event.current.type != EventType.Repaint)
                 return;
 
+            if (ZappyVisual.UsaOceanCup)
+            {
+                DesenharEtapaDoOcean(area, etapa, final);
+                return;
+            }
             if (ZappyVisual.UsaHardwoodClassic)
             {
                 DesenharEtapaDoHardwood(area, etapa, final);
@@ -89,6 +96,11 @@ namespace PistasModulares
             if (Event.current.type != EventType.Repaint)
                 return;
 
+            if (ZappyVisual.UsaOceanCup)
+            {
+                DesenharClassificacaoDoOcean(area, classificadas, vagas);
+                return;
+            }
             if (ZappyVisual.UsaHardwoodClassic)
             {
                 DesenharClassificacaoDoHardwood(area, classificadas, vagas);
@@ -120,12 +132,16 @@ namespace PistasModulares
                 DesenharPlacaDoDerby(area);
             else if (ZappyVisual.UsaHardwoodClassic)
                 DesenharPlacaDoHardwood(area, ZappyVisual.ScoreWell);
+            else if (ZappyVisual.UsaOceanCup)
+                DesenharPlacarDoOcean(area);
             else
                 DesenharPainel(area, ZappyVisual.ScoreWell, Moldura);
         }
 
         internal static void DesenharFaixaDoRanking(Rect area, bool terminou)
         {
+            if (ZappyVisual.UsaOceanCup)
+                Textura(area, ArteDoOcean.Faixa, ZappyVisual.Brand);
             Textura(new Rect(area.x, area.y, area.width, 1.5f), Texture2D.whiteTexture,
                 terminou ? ZappyVisual.Yellow : Moldura);
             if (ZappyVisual.UsaHardwoodClassic)
@@ -159,6 +175,12 @@ namespace PistasModulares
 
         internal static void DesenharCartao(Rect area, bool emDestaque = false, float opacidade = 1f)
         {
+            if (ZappyVisual.UsaOceanCup)
+            {
+                DesenharPainelDoOcean(area, emDestaque ? ZappyVisual.Brand : ZappyVisual.Surface,
+                    emDestaque ? ZappyVisual.Yellow : Moldura, 10f, opacidade);
+                return;
+            }
             Texture2D forma = ZappyVisual.Telas.IdentidadeAtiva switch
             {
                 PaletaDeCores.IdentidadeDaInterface.CupHeritage => ArteDaCopa.Cartao,
@@ -172,6 +194,11 @@ namespace PistasModulares
 
         internal static void DesenharEtiqueta(Rect area, string rotulo, GUIStyle estilo, bool resultado = false)
         {
+            if (ZappyVisual.UsaOceanCup)
+            {
+                DesenharEtiquetaDoOcean(area, rotulo, estilo, resultado);
+                return;
+            }
             if (ZappyVisual.UsaHardwoodClassic)
             {
                 DesenharEtiquetaDoHardwood(area, rotulo, estilo, resultado);
@@ -199,6 +226,11 @@ namespace PistasModulares
 
         internal static void DesenharPainel(Rect area, Color fundo, Color borda, float opacidade = 1f)
         {
+            if (ZappyVisual.UsaOceanCup)
+            {
+                DesenharPainelDoOcean(area, fundo, borda, 6f, opacidade);
+                return;
+            }
             Texture2D forma = ZappyVisual.Telas.IdentidadeAtiva switch
             {
                 PaletaDeCores.IdentidadeDaInterface.DerbyNight => ArteDoDerby.Cartao,
@@ -213,6 +245,11 @@ namespace PistasModulares
             if (Event.current.type != EventType.Repaint)
                 return;
 
+            if (ZappyVisual.UsaOceanCup)
+            {
+                DesenharGloboDoOcean(area);
+                return;
+            }
             if (ZappyVisual.UsaHardwoodClassic)
             {
                 DesenharBolaDoHardwood(area);
@@ -246,6 +283,7 @@ namespace PistasModulares
                 PaletaDeCores.IdentidadeDaInterface.CupHeritage => ArteDaCopa.Campo,
                 PaletaDeCores.IdentidadeDaInterface.DerbyNight => ArteDoDerby.Campo,
                 PaletaDeCores.IdentidadeDaInterface.HardwoodClassic => ArteDoHardwood.FundoDasTelas,
+                PaletaDeCores.IdentidadeDaInterface.OceanCup => ArteDoOcean.FundoDasTelas,
                 _ => ArteDoGreatHall.Arquitetura
             };
             if (arte != null)

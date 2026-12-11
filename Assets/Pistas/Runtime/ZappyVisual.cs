@@ -19,9 +19,10 @@ namespace PistasModulares
         internal static bool UsaDerbyNight => Telas.IdentidadeAtiva == PaletaDeCores.IdentidadeDaInterface.DerbyNight;
         internal static bool UsaCourtsideLive => Telas.IdentidadeAtiva == PaletaDeCores.IdentidadeDaInterface.CourtsideLive;
         internal static bool UsaHardwoodClassic => Telas.IdentidadeAtiva == PaletaDeCores.IdentidadeDaInterface.HardwoodClassic;
+        internal static bool UsaOceanCup => Telas.IdentidadeAtiva == PaletaDeCores.IdentidadeDaInterface.OceanCup;
         internal static bool UsaInterfaceComMoldura => Telas.IdentidadeAtiva is PaletaDeCores.IdentidadeDaInterface.GreatHall
             or PaletaDeCores.IdentidadeDaInterface.CupHeritage or PaletaDeCores.IdentidadeDaInterface.DerbyNight
-            or PaletaDeCores.IdentidadeDaInterface.HardwoodClassic;
+            or PaletaDeCores.IdentidadeDaInterface.HardwoodClassic or PaletaDeCores.IdentidadeDaInterface.OceanCup;
 
         internal static Color Background => Telas.fundoDoRanking;
         internal static Color Surface => Telas.baseDosPaineis;
@@ -78,7 +79,7 @@ namespace PistasModulares
         {
             get
             {
-                if (UsaInterfaceComMoldura && !UsaDerbyNight)
+                if (UsaInterfaceComMoldura && !UsaDerbyNight && !UsaOceanCup)
                     return InterfaceComMoldura.FonteDosTitulos ?? Typography.Heading;
                 return UsaCourtsideLive ? InterfaceCourtsideLive.FonteDosTitulos ?? Typography.Heading : Typography.Heading;
             }
