@@ -18,5 +18,5 @@ MonoBehaviour:
   agua:
     segundos: 3.2
     nivelFinal: 0.86
-    empuxo: 0.36
-    resistencia: 1.2
+    empuxo: 0.55
+    resistencia: 1.5
