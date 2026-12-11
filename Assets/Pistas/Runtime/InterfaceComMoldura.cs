@@ -46,9 +46,15 @@ namespace PistasModulares
             PaletaDeCores.IdentidadeDaInterface.HardwoodClassic => Color.Lerp(ZappyVisual.ScoreWell, ZappyVisual.Yellow, 0.78f),
             PaletaDeCores.IdentidadeDaInterface.OceanCup => Color.Lerp(ZappyVisual.Surface, ZappyVisual.Yellow, 0.66f),
             PaletaDeCores.IdentidadeDaInterface.ComicClash => ZappyVisual.Background,
+            PaletaDeCores.IdentidadeDaInterface.AcademySelect => Color.Lerp(ZappyVisual.Blue, ZappyVisual.Surface, 0.47f),
             _ => Color.Lerp(ZappyVisual.Surface, ZappyVisual.Yellow, 0.65f)
         };
-        internal static Color CorDoAroDoRetrato => ZappyVisual.UsaDerbyNight || ZappyVisual.UsaComicClash ? Moldura : ZappyVisual.Yellow;
+        internal static Color CorDoAroDoRetrato => ZappyVisual.Telas.IdentidadeAtiva switch
+        {
+            PaletaDeCores.IdentidadeDaInterface.DerbyNight or PaletaDeCores.IdentidadeDaInterface.ComicClash => Moldura,
+            PaletaDeCores.IdentidadeDaInterface.AcademySelect => ZappyVisual.Blue,
+            _ => ZappyVisual.Yellow
+        };
         private static Color Marfim => Color.Lerp(ZappyVisual.White, ZappyVisual.Yellow, 0.22f);
         internal static Color CorDoTextoDoPlacar => ZappyVisual.Telas.IdentidadeAtiva switch
         {
@@ -57,6 +63,7 @@ namespace PistasModulares
             PaletaDeCores.IdentidadeDaInterface.HardwoodClassic => ZappyVisual.Yellow,
             PaletaDeCores.IdentidadeDaInterface.OceanCup => ZappyVisual.Yellow,
             PaletaDeCores.IdentidadeDaInterface.ComicClash => ZappyVisual.Yellow,
+            PaletaDeCores.IdentidadeDaInterface.AcademySelect => ZappyVisual.Yellow,
             _ => ZappyVisual.White
         };
 
@@ -65,6 +72,11 @@ namespace PistasModulares
             if (Event.current.type != EventType.Repaint)
                 return;
 
+            if (ZappyVisual.UsaAcademySelect)
+            {
+                DesenharEtapaDoAcademy(area, etapa, final);
+                return;
+            }
             if (ZappyVisual.UsaComicClash)
             {
                 DesenharEtapaDoComicClash(area, etapa, final);
@@ -103,6 +115,11 @@ namespace PistasModulares
             if (Event.current.type != EventType.Repaint)
                 return;
 
+            if (ZappyVisual.UsaAcademySelect)
+            {
+                DesenharClassificacaoDoAcademy(area, classificadas, vagas);
+                return;
+            }
             if (ZappyVisual.UsaComicClash)
             {
                 DesenharClassificacaoDoComicClash(area, classificadas, vagas);
@@ -146,6 +163,8 @@ namespace PistasModulares
                 DesenharPlacaDoHardwood(area, ZappyVisual.ScoreWell);
             else if (ZappyVisual.UsaOceanCup)
                 DesenharPlacarDoOcean(area);
+            else if (ZappyVisual.UsaAcademySelect)
+                DesenharMolduraArredondada(area, ZappyVisual.Blue, Moldura, 4f);
             else if (ZappyVisual.UsaComicClash)
                 DesenharMoldura(area, ZappyVisual.Blue, Moldura, Texture2D.whiteTexture);
             else
@@ -157,7 +176,7 @@ namespace PistasModulares
             if (ZappyVisual.UsaOceanCup)
                 Textura(area, ArteDoOcean.Faixa, ZappyVisual.Brand);
             Textura(new Rect(area.x, area.y, area.width, 1.5f), Texture2D.whiteTexture,
-                terminou || ZappyVisual.UsaComicClash ? ZappyVisual.Yellow : Moldura);
+                terminou || ZappyVisual.UsaPaineisClaros ? ZappyVisual.Yellow : Moldura);
             if (ZappyVisual.UsaHardwoodClassic)
                 Textura(new Rect(area.x, area.y + 2.5f, area.width, 1f), Texture2D.whiteTexture,
                     Color.Lerp(ZappyVisual.Background, Moldura, 0.34f));
@@ -176,6 +195,13 @@ namespace PistasModulares
         {
             float largura = Mathf.Min(46f, area.width);
             var etiqueta = new Rect(area.center.x - largura * 0.5f, area.y, largura, area.height);
+            if (ZappyVisual.UsaAcademySelect)
+            {
+                Color cor = lugar == 1 ? ZappyVisual.Yellow : ZappyVisual.White;
+                DesenharMolduraArredondada(etiqueta, ZappyVisual.Brand, lugar == 1 ? cor : Moldura, 3f);
+                Rotulo(etiqueta, rotulo.ToUpperInvariant(), estilo, cor);
+                return;
+            }
             if (ZappyVisual.UsaComicClash)
             {
                 Color fundo = lugar == 1 ? ZappyVisual.Yellow : ZappyVisual.ScoreWell;
@@ -190,14 +216,19 @@ namespace PistasModulares
         internal static void DesenharNumeroNaPista(Rect area, string numero, GUIStyle estilo, Color bolinha)
         {
             var sombra = new Rect(area.x + 1f, area.y + 1f, area.width, area.height);
-            Color cor = ZappyVisual.UsaComicClash ? AnimacaoDaVitoria.TextoLegivel(bolinha, ZappyVisual.Background) : ZappyVisual.White;
-            Color contorno = ZappyVisual.UsaComicClash ? AnimacaoDaVitoria.TextoLegivel(cor, ZappyVisual.Background) : ZappyVisual.ScoreWell;
+            Color cor = ZappyVisual.UsaPaineisClaros ? AnimacaoDaVitoria.TextoLegivel(bolinha, ZappyVisual.Background) : ZappyVisual.White;
+            Color contorno = ZappyVisual.UsaPaineisClaros ? AnimacaoDaVitoria.TextoLegivel(cor, ZappyVisual.Background) : ZappyVisual.ScoreWell;
             Rotulo(sombra, numero, estilo, contorno);
             Rotulo(area, numero, estilo, cor);
         }
 
         internal static void DesenharCartao(Rect area, bool emDestaque = false, float opacidade = 1f)
         {
+            if (ZappyVisual.UsaAcademySelect)
+            {
+                DesenharCartaoDoAcademy(area, emDestaque, opacidade);
+                return;
+            }
             if (ZappyVisual.UsaComicClash)
             {
                 Color papel = emDestaque ? Color.Lerp(ZappyVisual.Surface, ZappyVisual.Yellow, 0.30f) : ZappyVisual.Surface;
@@ -206,7 +237,7 @@ namespace PistasModulares
             }
             if (ZappyVisual.UsaOceanCup)
             {
-                DesenharPainelDoOcean(area, emDestaque ? ZappyVisual.Brand : ZappyVisual.Surface,
+                DesenharMolduraArredondada(area, emDestaque ? ZappyVisual.Brand : ZappyVisual.Surface,
                     emDestaque ? ZappyVisual.Yellow : Moldura, 10f, opacidade);
                 return;
             }
@@ -223,6 +254,11 @@ namespace PistasModulares
 
         internal static void DesenharEtiqueta(Rect area, string rotulo, GUIStyle estilo, bool resultado = false)
         {
+            if (ZappyVisual.UsaAcademySelect)
+            {
+                DesenharEtiquetaDoAcademy(area, rotulo, estilo, resultado);
+                return;
+            }
             if (ZappyVisual.UsaComicClash)
             {
                 DesenharEtiquetaDoComicClash(area, rotulo, estilo, resultado);
@@ -265,9 +301,9 @@ namespace PistasModulares
                 DesenharQuadroDoComicClash(area, fundo, borda, Moldura, opacidade);
                 return;
             }
-            if (ZappyVisual.UsaOceanCup)
+            if (ZappyVisual.UsaOceanCup || ZappyVisual.UsaAcademySelect)
             {
-                DesenharPainelDoOcean(area, fundo, borda, 6f, opacidade);
+                DesenharMolduraArredondada(area, fundo, borda, 6f, opacidade);
                 return;
             }
             Texture2D forma = ZappyVisual.Telas.IdentidadeAtiva switch
@@ -284,6 +320,11 @@ namespace PistasModulares
             if (Event.current.type != EventType.Repaint)
                 return;
 
+            if (ZappyVisual.UsaAcademySelect)
+            {
+                DesenharEmblemaDoAcademy(area);
+                return;
+            }
             if (ZappyVisual.UsaComicClash)
             {
                 DesenharEmblemaDoComicClash(area);
@@ -329,10 +370,19 @@ namespace PistasModulares
                 PaletaDeCores.IdentidadeDaInterface.HardwoodClassic => ArteDoHardwood.FundoDasTelas,
                 PaletaDeCores.IdentidadeDaInterface.OceanCup => ArteDoOcean.FundoDasTelas,
                 PaletaDeCores.IdentidadeDaInterface.ComicClash => ArteDoComicClash.FundoDasTelas,
+                PaletaDeCores.IdentidadeDaInterface.AcademySelect => ArteDoAcademy.FundoDasTelas,
                 _ => ArteDoGreatHall.Arquitetura
             };
             if (arte != null)
                 Textura(area, arte, new Color(1f, 1f, 1f, 0.60f));
+        }
+
+        internal static void DesenharMarcaDaPaleta(Rect area, GUIStyle estilo = null)
+        {
+            if (ZappyVisual.UsaAcademySelect)
+                DesenharMarcaDoAcademy(area, estilo);
+            else if (ZappyVisual.UsaComicClash)
+                DesenharMarcaDoComicClash(area, estilo);
         }
 
         private static void DesenharMoldura(Rect area, Color fundo, Color borda, Texture2D forma, float opacidade = 1f)
@@ -344,6 +394,21 @@ namespace PistasModulares
             var interior = new Rect(area.x + recuo, area.y + recuo, area.width - 2f * recuo, area.height - 2f * recuo);
             Textura(area, forma, PaletaDeCores.ComAlpha(borda, borda.a * opacidade));
             Textura(interior, forma, PaletaDeCores.ComAlpha(fundo, fundo.a * opacidade));
+        }
+
+        private static void DesenharMolduraArredondada(Rect area, Color fundo, Color borda, float raio, float opacidade = 1f)
+        {
+            if (Event.current.type != EventType.Repaint || area.width <= 0f || area.height <= 0f)
+                return;
+
+            float metade = Mathf.Min(area.width, area.height) * 0.5f;
+            float recuo = Mathf.Min(1.35f, metade * 0.25f);
+            float canto = Mathf.Min(metade, raio);
+            var interior = new Rect(area.x + recuo, area.y + recuo, area.width - 2f * recuo, area.height - 2f * recuo);
+            GUI.DrawTexture(area, Texture2D.whiteTexture, ScaleMode.StretchToFill, true, 0f,
+                GUI.color * PaletaDeCores.ComAlpha(borda, borda.a * opacidade), 0f, canto);
+            GUI.DrawTexture(interior, Texture2D.whiteTexture, ScaleMode.StretchToFill, true, 0f,
+                GUI.color * PaletaDeCores.ComAlpha(fundo, fundo.a * opacidade), 0f, Mathf.Max(0f, canto - recuo));
         }
 
         private static void Textura(Rect area, Texture2D textura, Color cor)

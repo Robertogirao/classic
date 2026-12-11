@@ -26,7 +26,7 @@ namespace PistasModulares
         private static void DesenharEtapaDoOcean(Rect area, int etapa, bool final)
         {
             var placa = new Rect(area.x, area.y, Mathf.Min(area.width, 174f), area.height);
-            DesenharPainelDoOcean(placa, ZappyVisual.Brand, final ? ZappyVisual.Yellow : Moldura, placa.height * 0.5f);
+            DesenharMolduraArredondada(placa, ZappyVisual.Brand, final ? ZappyVisual.Yellow : Moldura, placa.height * 0.5f);
             DesenharGloboDoOcean(new Rect(placa.x + 9f, placa.y + 5f, 19f, placa.height - 10f));
 
             textoDaEtapa ??= CriarRotulo(ZappyVisual.SecondaryFont, 16, TextAnchor.MiddleLeft);
@@ -54,14 +54,14 @@ namespace PistasModulares
 
         private static void DesenharPlacarDoOcean(Rect area, bool completo = false)
         {
-            DesenharPainelDoOcean(area, ZappyVisual.ScoreWell, completo ? ZappyVisual.Yellow : Moldura, 9f);
+            DesenharMolduraArredondada(area, ZappyVisual.ScoreWell, completo ? ZappyVisual.Yellow : Moldura, 9f);
             if (area.height > 10f)
                 Textura(new Rect(area.x + 3f, area.y + 4f, 1.5f, area.height - 8f), Texture2D.whiteTexture, ZappyVisual.Yellow);
         }
 
         private static void DesenharEtiquetaDoOcean(Rect area, string rotulo, GUIStyle estilo, bool resultado)
         {
-            DesenharPainelDoOcean(area, ZappyVisual.ScoreWell,
+            DesenharMolduraArredondada(area, ZappyVisual.ScoreWell,
                 resultado ? ZappyVisual.Yellow : Moldura, area.height * 0.5f);
             string texto = rotulo.ToUpperInvariant();
             int separador = texto.IndexOf(' ');
@@ -82,21 +82,6 @@ namespace PistasModulares
             }
             else
                 Rotulo(area, texto, estilo, resultado ? ZappyVisual.Yellow : ZappyVisual.White);
-        }
-
-        private static void DesenharPainelDoOcean(Rect area, Color fundo, Color borda, float raio, float opacidade = 1f)
-        {
-            if (Event.current.type != EventType.Repaint || area.width <= 0f || area.height <= 0f)
-                return;
-
-            float metade = Mathf.Min(area.width, area.height) * 0.5f;
-            float recuo = Mathf.Min(1.35f, metade * 0.25f);
-            float canto = Mathf.Min(metade, raio);
-            var interior = new Rect(area.x + recuo, area.y + recuo, area.width - 2f * recuo, area.height - 2f * recuo);
-            GUI.DrawTexture(area, Texture2D.whiteTexture, ScaleMode.StretchToFill, true, 0f,
-                GUI.color * PaletaDeCores.ComAlpha(borda, borda.a * opacidade), 0f, canto);
-            GUI.DrawTexture(interior, Texture2D.whiteTexture, ScaleMode.StretchToFill, true, 0f,
-                GUI.color * PaletaDeCores.ComAlpha(fundo, fundo.a * opacidade), 0f, Mathf.Max(0f, canto - recuo));
         }
 
         private static void DesenharGloboDoOcean(Rect area)
