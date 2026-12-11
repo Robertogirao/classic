@@ -1030,9 +1030,10 @@ namespace PistasModulares
                 numeroGrande = Estilo(ZappyVisual.ScoreFont, 34, ZappyVisual.White);
                 pequeno = Estilo(ZappyVisual.ScoreFont, 11, ZappyVisual.White);
                 Font fonteDosNomes = ZappyVisual.UsaCourtsideLive ? ZappyVisual.HeadingFont : null;
-                nomeEmDestaque = Estilo(fonteDosNomes, 34, ZappyVisual.White);
-                nomePequeno = Estilo(fonteDosNomes, 11, ZappyVisual.White);
-                nomeNoGrupo = Estilo(fonteDosNomes, 16, ZappyVisual.White);
+                Color corDosNomes = ZappyVisual.UsaComicClash ? ZappyVisual.Background : ZappyVisual.White;
+                nomeEmDestaque = Estilo(fonteDosNomes, 34, corDosNomes);
+                nomePequeno = Estilo(fonteDosNomes, 11, corDosNomes);
+                nomeNoGrupo = Estilo(fonteDosNomes, 16, corDosNomes);
                 nomeNoGrupo.wordWrap = true;
                 if (ZappyVisual.UsaInterfaceComMoldura)
                     colocacaoNoGrupo = Estilo(ZappyVisual.ScoreFont, 12, ZappyVisual.Blue);
@@ -1043,14 +1044,17 @@ namespace PistasModulares
                 rotuloDaVitoria = Estilo(ZappyVisual.HeadingFont, 19, ZappyVisual.Background);
                 colocacaoDaVencedora = Estilo(ZappyVisual.ScoreFont, 11,
                     ZappyVisual.UsaCourtsideLive ? ZappyVisual.White : DouradoDoPrimeiroLugar);
-                marcaDaAbertura = Estilo(ZappyVisual.HeadingFont, 14, ZappyVisual.White, TextAnchor.MiddleLeft);
+                bool soLogoENome = ZappyVisual.Telas.abertura == PaletaDeCores.ModoDeAbertura.LogoENome;
+                marcaDaAbertura = Estilo(ZappyVisual.HeadingFont, ZappyVisual.UsaComicClash && soLogoENome ? 30 : 14,
+                    ZappyVisual.White, TextAnchor.MiddleLeft);
                 if (ZappyVisual.Telas.abertura == PaletaDeCores.ModoDeAbertura.Completa)
                 {
                     float larguraDoNome = marcaDaAbertura.CalcSize(new GUIContent(ZappyVisual.Telas.NomeDoCanal)).x;
                     if (larguraDoNome > LarguraDoNomeComChamada)
                         marcaDaAbertura.fontSize = Mathf.Max(8, Mathf.FloorToInt(14f * LarguraDoNomeComChamada / larguraDoNome));
                 }
-                sloganDaAbertura = Estilo(ZappyVisual.BodyFont, 10, ZappyVisual.Lavender, TextAnchor.UpperLeft);
+                sloganDaAbertura = Estilo(ZappyVisual.BodyFont, 10,
+                    ZappyVisual.UsaComicClash ? ZappyVisual.Background : ZappyVisual.Lavender, TextAnchor.UpperLeft);
             }
 
             float escala = Mathf.Min(Screen.width / 960f, Screen.height / 540f);
@@ -1138,7 +1142,7 @@ namespace PistasModulares
                     {
                         area.xMin -= 3f;
                         area.xMax += 3f;
-                        InterfaceComMoldura.DesenharNumeroNaPista(area, identificador, estilo);
+                        InterfaceComMoldura.DesenharNumeroNaPista(area, identificador, estilo, bolinha.Participante.Cor);
                     }
                     else
                         GUI.Label(area, identificador, estilo);
@@ -1168,7 +1172,10 @@ namespace PistasModulares
             Rect areaDoNome = mostrarChamada
                 ? new Rect(xDoNome, 41f, LarguraDoNomeComChamada, 20f)
                 : new Rect(xDoNome, 35f, largura - xDoNome - 25f, 56f);
-            GUI.Label(areaDoNome, ZappyVisual.Telas.NomeDoCanal, marcaDaAbertura);
+            if (ZappyVisual.UsaComicClash)
+                InterfaceComMoldura.DesenharMarcaDoComicClash(areaDoNome, marcaDaAbertura);
+            else
+                GUI.Label(areaDoNome, ZappyVisual.Telas.NomeDoCanal, marcaDaAbertura);
             if (mostrarChamada)
             {
                 GUI.Label(new Rect(xDoNome, 62f, 150f, 27f),
@@ -1262,6 +1269,11 @@ namespace PistasModulares
         {
             string rotuloDaEliminacao = textosEmIngles ? "eliminated" : "eliminadas";
             var painel = new Rect(largura * 0.5f - 215f, 25f, 430f, 54f);
+            if (ZappyVisual.UsaComicClash)
+            {
+                InterfaceComMoldura.DesenharMarcaDoComicClash(new Rect(painel.x, 5f, painel.width, 31f));
+                painel.yMin = 38f;
+            }
             if (ZappyVisual.UsaInterfaceComMoldura)
                 InterfaceComMoldura.DesenharEtiqueta(painel, $"{grupoEmDestaque.Length} {rotuloDaEliminacao}", titulo);
             else if (ZappyVisual.UsaCourtsideLive)
@@ -1311,7 +1323,7 @@ namespace PistasModulares
                 bool emDestaque = participante == participanteEmAudio;
                 var moldura = new Rect(x - larguraDaCelula * 0.5f + 5f, yIcone - 7f,
                     larguraDaCelula - 10f, Mathf.Min(alturaDaCelula - 2f, tamanhoDoIcone + alturaDoTexto + 12f));
-                if (ZappyVisual.UsaInterfaceComMoldura && (temFotos || total <= 12))
+                if (ZappyVisual.UsaInterfaceComMoldura && (temFotos || total <= 12 || (ZappyVisual.UsaComicClash && emDestaque)))
                     InterfaceComMoldura.DesenharCartao(moldura, emDestaque, Mathf.SmoothStep(0f, 1f, progresso));
                 else if (emDestaque)
                     ZappyVisual.DrawPanel(new Rect(x - larguraDaCelula * 0.5f + 2f, yIcone - 4f,
@@ -1350,6 +1362,8 @@ namespace PistasModulares
             Rect area = AreaDoDestaque(largura, altura);
             float progresso = ProgressoDaEntradaDaEliminada();
             float y = area.y;
+            if (ZappyVisual.UsaComicClash)
+                InterfaceComMoldura.DesenharMarcaDoComicClash(new Rect(largura * 0.5f - 215f, 14f, 430f, 36f));
             if (ZappyVisual.UsaInterfaceComMoldura)
                 InterfaceComMoldura.DesenharCartao(new Rect(largura * 0.5f - 168f, y - 24f, 336f, 255f),
                     opacidade: Mathf.SmoothStep(0f, 1f, progresso));

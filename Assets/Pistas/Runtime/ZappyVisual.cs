@@ -20,9 +20,11 @@ namespace PistasModulares
         internal static bool UsaCourtsideLive => Telas.IdentidadeAtiva == PaletaDeCores.IdentidadeDaInterface.CourtsideLive;
         internal static bool UsaHardwoodClassic => Telas.IdentidadeAtiva == PaletaDeCores.IdentidadeDaInterface.HardwoodClassic;
         internal static bool UsaOceanCup => Telas.IdentidadeAtiva == PaletaDeCores.IdentidadeDaInterface.OceanCup;
+        internal static bool UsaComicClash => Telas.IdentidadeAtiva == PaletaDeCores.IdentidadeDaInterface.ComicClash;
         internal static bool UsaInterfaceComMoldura => Telas.IdentidadeAtiva is PaletaDeCores.IdentidadeDaInterface.GreatHall
             or PaletaDeCores.IdentidadeDaInterface.CupHeritage or PaletaDeCores.IdentidadeDaInterface.DerbyNight
-            or PaletaDeCores.IdentidadeDaInterface.HardwoodClassic or PaletaDeCores.IdentidadeDaInterface.OceanCup;
+            or PaletaDeCores.IdentidadeDaInterface.HardwoodClassic or PaletaDeCores.IdentidadeDaInterface.OceanCup
+            or PaletaDeCores.IdentidadeDaInterface.ComicClash;
 
         internal static Color Background => Telas.fundoDoRanking;
         internal static Color Surface => Telas.baseDosPaineis;
@@ -79,7 +81,7 @@ namespace PistasModulares
         {
             get
             {
-                if (UsaInterfaceComMoldura && !UsaDerbyNight && !UsaOceanCup)
+                if (UsaInterfaceComMoldura && !UsaDerbyNight && !UsaOceanCup && !UsaComicClash)
                     return InterfaceComMoldura.FonteDosTitulos ?? Typography.Heading;
                 return UsaCourtsideLive ? InterfaceCourtsideLive.FonteDosTitulos ?? Typography.Heading : Typography.Heading;
             }
@@ -226,8 +228,8 @@ namespace PistasModulares
         {
             if (UsaInterfaceComMoldura)
             {
-                InterfaceComMoldura.DesenharPainel(area, Color.Lerp(Surface, accent, 0.22f),
-                    InterfaceComMoldura.Moldura, opacity);
+                Color fundo = Color.Lerp(UsaComicClash ? ScoreWell : Surface, accent, 0.22f);
+                InterfaceComMoldura.DesenharPainel(area, fundo, InterfaceComMoldura.Moldura, opacity);
                 return;
             }
 

@@ -45,9 +45,10 @@ namespace PistasModulares
             PaletaDeCores.IdentidadeDaInterface.DerbyNight => Color.Lerp(ZappyVisual.Brand, ZappyVisual.Lavender, 0.74f),
             PaletaDeCores.IdentidadeDaInterface.HardwoodClassic => Color.Lerp(ZappyVisual.ScoreWell, ZappyVisual.Yellow, 0.78f),
             PaletaDeCores.IdentidadeDaInterface.OceanCup => Color.Lerp(ZappyVisual.Surface, ZappyVisual.Yellow, 0.66f),
+            PaletaDeCores.IdentidadeDaInterface.ComicClash => ZappyVisual.Background,
             _ => Color.Lerp(ZappyVisual.Surface, ZappyVisual.Yellow, 0.65f)
         };
-        internal static Color CorDoAroDoRetrato => ZappyVisual.UsaDerbyNight ? Moldura : ZappyVisual.Yellow;
+        internal static Color CorDoAroDoRetrato => ZappyVisual.UsaDerbyNight || ZappyVisual.UsaComicClash ? Moldura : ZappyVisual.Yellow;
         private static Color Marfim => Color.Lerp(ZappyVisual.White, ZappyVisual.Yellow, 0.22f);
         internal static Color CorDoTextoDoPlacar => ZappyVisual.Telas.IdentidadeAtiva switch
         {
@@ -55,6 +56,7 @@ namespace PistasModulares
             PaletaDeCores.IdentidadeDaInterface.DerbyNight => ZappyVisual.Yellow,
             PaletaDeCores.IdentidadeDaInterface.HardwoodClassic => ZappyVisual.Yellow,
             PaletaDeCores.IdentidadeDaInterface.OceanCup => ZappyVisual.Yellow,
+            PaletaDeCores.IdentidadeDaInterface.ComicClash => ZappyVisual.Yellow,
             _ => ZappyVisual.White
         };
 
@@ -63,6 +65,11 @@ namespace PistasModulares
             if (Event.current.type != EventType.Repaint)
                 return;
 
+            if (ZappyVisual.UsaComicClash)
+            {
+                DesenharEtapaDoComicClash(area, etapa, final);
+                return;
+            }
             if (ZappyVisual.UsaOceanCup)
             {
                 DesenharEtapaDoOcean(area, etapa, final);
@@ -96,6 +103,11 @@ namespace PistasModulares
             if (Event.current.type != EventType.Repaint)
                 return;
 
+            if (ZappyVisual.UsaComicClash)
+            {
+                DesenharClassificacaoDoComicClash(area, classificadas, vagas);
+                return;
+            }
             if (ZappyVisual.UsaOceanCup)
             {
                 DesenharClassificacaoDoOcean(area, classificadas, vagas);
@@ -134,6 +146,8 @@ namespace PistasModulares
                 DesenharPlacaDoHardwood(area, ZappyVisual.ScoreWell);
             else if (ZappyVisual.UsaOceanCup)
                 DesenharPlacarDoOcean(area);
+            else if (ZappyVisual.UsaComicClash)
+                DesenharMoldura(area, ZappyVisual.Blue, Moldura, Texture2D.whiteTexture);
             else
                 DesenharPainel(area, ZappyVisual.ScoreWell, Moldura);
         }
@@ -143,7 +157,7 @@ namespace PistasModulares
             if (ZappyVisual.UsaOceanCup)
                 Textura(area, ArteDoOcean.Faixa, ZappyVisual.Brand);
             Textura(new Rect(area.x, area.y, area.width, 1.5f), Texture2D.whiteTexture,
-                terminou ? ZappyVisual.Yellow : Moldura);
+                terminou || ZappyVisual.UsaComicClash ? ZappyVisual.Yellow : Moldura);
             if (ZappyVisual.UsaHardwoodClassic)
                 Textura(new Rect(area.x, area.y + 2.5f, area.width, 1f), Texture2D.whiteTexture,
                     Color.Lerp(ZappyVisual.Background, Moldura, 0.34f));
@@ -162,19 +176,34 @@ namespace PistasModulares
         {
             float largura = Mathf.Min(46f, area.width);
             var etiqueta = new Rect(area.center.x - largura * 0.5f, area.y, largura, area.height);
+            if (ZappyVisual.UsaComicClash)
+            {
+                Color fundo = lugar == 1 ? ZappyVisual.Yellow : ZappyVisual.ScoreWell;
+                DesenharMoldura(etiqueta, fundo, Color.Lerp(fundo, ZappyVisual.Yellow, 0.45f), Texture2D.whiteTexture);
+                Rotulo(etiqueta, rotulo.ToUpperInvariant(), estilo, lugar == 1 ? ZappyVisual.Background : ZappyVisual.White);
+                return;
+            }
             DesenharPainel(etiqueta, ZappyVisual.ScoreWell, Moldura);
             Rotulo(etiqueta, rotulo, estilo, lugar == 1 ? ZappyVisual.Yellow : ZappyVisual.White);
         }
 
-        internal static void DesenharNumeroNaPista(Rect area, string numero, GUIStyle estilo)
+        internal static void DesenharNumeroNaPista(Rect area, string numero, GUIStyle estilo, Color bolinha)
         {
             var sombra = new Rect(area.x + 1f, area.y + 1f, area.width, area.height);
-            Rotulo(sombra, numero, estilo, ZappyVisual.ScoreWell);
-            Rotulo(area, numero, estilo, ZappyVisual.White);
+            Color cor = ZappyVisual.UsaComicClash ? AnimacaoDaVitoria.TextoLegivel(bolinha, ZappyVisual.Background) : ZappyVisual.White;
+            Color contorno = ZappyVisual.UsaComicClash ? AnimacaoDaVitoria.TextoLegivel(cor, ZappyVisual.Background) : ZappyVisual.ScoreWell;
+            Rotulo(sombra, numero, estilo, contorno);
+            Rotulo(area, numero, estilo, cor);
         }
 
         internal static void DesenharCartao(Rect area, bool emDestaque = false, float opacidade = 1f)
         {
+            if (ZappyVisual.UsaComicClash)
+            {
+                Color papel = emDestaque ? Color.Lerp(ZappyVisual.Surface, ZappyVisual.Yellow, 0.30f) : ZappyVisual.Surface;
+                DesenharQuadroDoComicClash(area, papel, Moldura, emDestaque ? ZappyVisual.Brand : Moldura, opacidade);
+                return;
+            }
             if (ZappyVisual.UsaOceanCup)
             {
                 DesenharPainelDoOcean(area, emDestaque ? ZappyVisual.Brand : ZappyVisual.Surface,
@@ -194,6 +223,11 @@ namespace PistasModulares
 
         internal static void DesenharEtiqueta(Rect area, string rotulo, GUIStyle estilo, bool resultado = false)
         {
+            if (ZappyVisual.UsaComicClash)
+            {
+                DesenharEtiquetaDoComicClash(area, rotulo, estilo, resultado);
+                return;
+            }
             if (ZappyVisual.UsaOceanCup)
             {
                 DesenharEtiquetaDoOcean(area, rotulo, estilo, resultado);
@@ -226,6 +260,11 @@ namespace PistasModulares
 
         internal static void DesenharPainel(Rect area, Color fundo, Color borda, float opacidade = 1f)
         {
+            if (ZappyVisual.UsaComicClash)
+            {
+                DesenharQuadroDoComicClash(area, fundo, borda, Moldura, opacidade);
+                return;
+            }
             if (ZappyVisual.UsaOceanCup)
             {
                 DesenharPainelDoOcean(area, fundo, borda, 6f, opacidade);
@@ -245,6 +284,11 @@ namespace PistasModulares
             if (Event.current.type != EventType.Repaint)
                 return;
 
+            if (ZappyVisual.UsaComicClash)
+            {
+                DesenharEmblemaDoComicClash(area);
+                return;
+            }
             if (ZappyVisual.UsaOceanCup)
             {
                 DesenharGloboDoOcean(area);
@@ -284,6 +328,7 @@ namespace PistasModulares
                 PaletaDeCores.IdentidadeDaInterface.DerbyNight => ArteDoDerby.Campo,
                 PaletaDeCores.IdentidadeDaInterface.HardwoodClassic => ArteDoHardwood.FundoDasTelas,
                 PaletaDeCores.IdentidadeDaInterface.OceanCup => ArteDoOcean.FundoDasTelas,
+                PaletaDeCores.IdentidadeDaInterface.ComicClash => ArteDoComicClash.FundoDasTelas,
                 _ => ArteDoGreatHall.Arquitetura
             };
             if (arte != null)
