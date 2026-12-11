@@ -18,6 +18,6 @@ MonoBehaviour:
   agua:
     segundos: 3.2
     nivelFinal: 0.86
-    empuxo: 0.55
+    empuxo: 0.65
     resistencia: 1.5
     bolhasAscendentes: 1

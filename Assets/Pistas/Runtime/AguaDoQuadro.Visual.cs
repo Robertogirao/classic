@@ -277,6 +277,7 @@ namespace PistasModulares
 
         private void OnDestroy()
         {
+            ZappyVisual.Descartar(materialDaInterface);
             ZappyVisual.Descartar(spriteDaBolhaDeAr);
             ZappyVisual.Descartar(materialDaBolhaDeAr);
             ZappyVisual.Descartar(material);

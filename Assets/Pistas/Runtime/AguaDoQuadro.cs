@@ -63,6 +63,7 @@ namespace PistasModulares
             agua.area = area;
             agua.ajustes = ajustes;
             agua.CriarVisual();
+            agua.PrepararAguaNaInterface(camera);
             if (ajustes.bolhasAscendentes)
                 agua.PrepararBolhasDeAr();
             return agua;

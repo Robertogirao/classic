@@ -308,6 +308,7 @@ namespace PistasModulares
         private AudioDoTorneio audioDoTorneio;
         private ParticipanteDoTorneio participanteEmAudio;
         private TesteDaPista pista;
+        private AguaDoQuadro aguaDaEtapa;
         private List<ParticipanteDoTorneio> participantes;
         private Quadro quadro;
         private int etapa;
@@ -535,6 +536,7 @@ namespace PistasModulares
             {
                 mostrarQuadro = false;
                 pista = null;
+                aguaDaEtapa = null;
                 quadro = quadros[i];
                 etapa = i + 1;
                 AsyncOperation carga = null;
@@ -601,14 +603,14 @@ namespace PistasModulares
 
                 if (quadro.agua.Ativo && pista != null && pista.isActiveAndEnabled)
                 {
-                    AguaDoQuadro agua = AguaDoQuadro.Criar(pista, cameraDaPista, quadro.agua);
-                    if (agua == null)
+                    aguaDaEtapa = AguaDoQuadro.Criar(pista, cameraDaPista, quadro.agua);
+                    if (aguaDaEtapa == null)
                     {
                         mensagem = textosEmIngles ? $"Could not set up the water in {quadro.nome}."
                             : $"Não foi possível preparar a água em {quadro.nome}.";
                         yield break;
                     }
-                    yield return agua.EncherAntesDaLargada(aguardarLargada ? espera : 0f);
+                    yield return aguaDaEtapa.EncherAntesDaLargada(aguardarLargada ? espera : 0f);
                 }
                 else if (aguardarLargada)
                     yield return new WaitForSecondsRealtime(espera);
@@ -1057,7 +1059,8 @@ namespace PistasModulares
             float largura = Screen.width / escala;
             float altura = Screen.height / escala;
 
-            if (mostrarQuadro && !abertura && mensagem == null)
+            bool pistaNaTela = mostrarQuadro && !abertura && mensagem == null;
+            if (pistaNaTela)
             {
                 DesenharFocoDoZoomDaEliminacao(escala, altura);
                 string rotuloDaEtapa = etapa == totalEtapas
@@ -1112,6 +1115,8 @@ namespace PistasModulares
             if (!abertura || ZappyVisual.Telas.abertura != PaletaDeCores.ModoDeAbertura.SoBolinhas)
                 DesenharRanking(largura, altura);
             GUI.matrix = matriz;
+            if (aguaDaEtapa != null && !abertura && mensagem == null)
+                aguaDaEtapa.DesenharAguaNaInterface(pistaNaTela);
         }
 
         private void DesenharNumeros(float escala, float altura)
