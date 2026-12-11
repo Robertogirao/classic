@@ -20,3 +20,4 @@ MonoBehaviour:
     nivelFinal: 0.86
     empuxo: 0.55
     resistencia: 1.5
+    bolhasAscendentes: 1

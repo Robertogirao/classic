@@ -164,6 +164,7 @@ namespace PistasModulares
             malha.uv = profundidade;
             malha.RecalculateBounds();
             AtualizarBolhas(tempo);
+            DesenharBolhasDeAr();
         }
 
         private void DefinirVertice(int indice, float x, float y, float topo)
@@ -276,6 +277,8 @@ namespace PistasModulares
 
         private void OnDestroy()
         {
+            ZappyVisual.Descartar(spriteDaBolhaDeAr);
+            ZappyVisual.Descartar(materialDaBolhaDeAr);
             ZappyVisual.Descartar(material);
             ZappyVisual.Descartar(materialDasBolhas);
             ZappyVisual.Descartar(malha);

@@ -16,6 +16,8 @@ namespace PistasModulares
         public float empuxo;
         [Min(0f), Tooltip("Quanto a água desacelera as bolinhas submersas.")]
         public float resistencia;
+        [Tooltip("Cria bolhas de ar que capturam bolinhas e as levam para cima.")]
+        public bool bolhasAscendentes;
 
         public static EnchimentoDaPista Padrao => new EnchimentoDaPista
         {
@@ -61,6 +63,8 @@ namespace PistasModulares
             agua.area = area;
             agua.ajustes = ajustes;
             agua.CriarVisual();
+            if (ajustes.bolhasAscendentes)
+                agua.PrepararBolhasDeAr();
             return agua;
         }
 
@@ -110,12 +114,13 @@ namespace PistasModulares
             if (!aplicarForcas || pista == null || !pista.isActiveAndEnabled || pista.RodadaConcluida)
                 return;
 
+            AtualizarBolhasDeAr();
             float nivel = area.yMin + alturaDaAgua;
             float empuxo = Mathf.Clamp(ajustes.empuxo, 0f, 0.9f);
             float resistencia = Mathf.Clamp(ajustes.resistencia, 0f, 1f / Time.fixedDeltaTime);
             foreach (Bolinha bolinha in pista.BolinhasEmPista)
             {
-                if (bolinha == null || !bolinha.Corpo.simulated)
+                if (bolinha == null || !bolinha.Corpo.simulated || bolinhasTransportadas.Contains(bolinha))
                     continue;
 
                 Bounds esfera = bolinha.Circulo.bounds;
