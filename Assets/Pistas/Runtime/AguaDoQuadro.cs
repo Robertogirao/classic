@@ -29,25 +29,11 @@ namespace PistasModulares
     }
 
     [AddComponentMenu("")]
-    internal sealed class AguaDoQuadro : MonoBehaviour
+    internal sealed partial class AguaDoQuadro : MonoBehaviour
     {
-        private const int Segmentos = 64;
-        private const int PontosPorColuna = 4;
-        private static readonly Color32[] Cores =
-        {
-            new Color32(17, 75, 151, 133),
-            new Color32(24, 129, 194, 111),
-            new Color32(59, 182, 221, 124),
-            new Color32(177, 245, 255, 218)
-        };
-
-        private readonly Vector3[] vertices = new Vector3[(Segmentos + 1) * PontosPorColuna];
         private TesteDaPista pista;
         private Rect area;
         private EnchimentoDaPista ajustes;
-        private Mesh malha;
-        private Material material;
-        private MeshRenderer visual;
         private float alturaDaAgua;
         private bool aplicarForcas;
 
@@ -59,8 +45,7 @@ namespace PistasModulares
             Scene cena = pista.gameObject.scene;
             SpriteRenderer fundo = EnquadramentoDaPista.ObterFundoVisivel(camera, cena);
             Rect area = AreaDaAgua(camera, cena, fundo);
-            Shader shader = Shader.Find("Sprites/Default");
-            if (area.width <= 0f || area.height <= 0f || shader == null)
+            if (area.width <= 0f || area.height <= 0f || ArteDaAgua.SpriteShader == null)
                 return null;
 
             var objeto = new GameObject("Água do quadro")
@@ -75,7 +60,7 @@ namespace PistasModulares
             agua.pista = pista;
             agua.area = area;
             agua.ajustes = ajustes;
-            agua.CriarVisual(fundo, shader);
+            agua.CriarVisual();
             return agua;
         }
 
@@ -146,74 +131,6 @@ namespace PistasModulares
                     - corpo.linearVelocity * resistencia;
                 corpo.AddForce(aceleracao * (corpo.mass * submersao), ForceMode2D.Force);
             }
-        }
-
-        private void CriarVisual(SpriteRenderer fundo, Shader shader)
-        {
-            var triangulos = new int[Segmentos * (PontosPorColuna - 1) * 6];
-            var cores = new Color32[vertices.Length];
-            int indice = 0;
-            for (int coluna = 0; coluna <= Segmentos; coluna++)
-            {
-                for (int linha = 0; linha < PontosPorColuna; linha++)
-                {
-                    int ponto = coluna * PontosPorColuna + linha;
-                    cores[ponto] = Cores[linha];
-                    if (coluna == Segmentos || linha == PontosPorColuna - 1)
-                        continue;
-
-                    triangulos[indice++] = ponto;
-                    triangulos[indice++] = ponto + 1;
-                    triangulos[indice++] = ponto + PontosPorColuna;
-                    triangulos[indice++] = ponto + 1;
-                    triangulos[indice++] = ponto + PontosPorColuna + 1;
-                    triangulos[indice++] = ponto + PontosPorColuna;
-                }
-            }
-
-            malha = new Mesh { name = "Superfície da água" };
-            malha.MarkDynamic();
-            malha.vertices = vertices;
-            malha.colors32 = cores;
-            malha.triangles = triangulos;
-            gameObject.AddComponent<MeshFilter>().sharedMesh = malha;
-
-            material = new Material(shader) { mainTexture = Texture2D.whiteTexture };
-            visual = gameObject.AddComponent<MeshRenderer>();
-            visual.sharedMaterial = material;
-            visual.sortingLayerID = fundo != null ? fundo.sortingLayerID : SortingLayer.layers[0].id;
-            visual.sortingOrder = fundo != null ? Mathf.Min(short.MaxValue, fundo.sortingOrder + 2) : short.MinValue + 1;
-            visual.enabled = false;
-        }
-
-        private void LateUpdate()
-        {
-            visual.enabled = alturaDaAgua > 0.001f;
-            if (!visual.enabled)
-                return;
-
-            float tempo = Time.unscaledTime;
-            float tamanhoDaOnda = Mathf.Min(1f, alturaDaAgua * 3f);
-            for (int coluna = 0; coluna <= Segmentos; coluna++)
-            {
-                float x = area.width * coluna / Segmentos;
-                float onda = 0.047f * Mathf.Sin(x * 1.23f + tempo * 3.9f)
-                    + 0.023f * Mathf.Sin(x * 2.30f - tempo * 2.7f);
-                float topo = alturaDaAgua + onda * tamanhoDaOnda;
-                int indice = coluna * PontosPorColuna;
-                vertices[indice] = new Vector3(x, 0f);
-                vertices[indice + 1] = new Vector3(x, topo * 0.65f);
-                vertices[indice + 2] = new Vector3(x, Mathf.Max(topo * 0.72f, topo - 0.046f));
-                vertices[indice + 3] = new Vector3(x, topo);
-            }
-            malha.vertices = vertices;
-            malha.RecalculateBounds();
-        }
-
-        private void OnDestroy()
-        {
-            ZappyVisual.Descartar(material);
-            ZappyVisual.Descartar(malha);
         }
     }
 }
