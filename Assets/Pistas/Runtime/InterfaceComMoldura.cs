@@ -50,6 +50,7 @@ namespace PistasModulares
             PaletaDeCores.IdentidadeDaInterface.TrophyRoom => Color.Lerp(ZappyVisual.Yellow, ZappyVisual.Brand, 0.29f),
             PaletaDeCores.IdentidadeDaInterface.LegendArchive => Color.Lerp(ZappyVisual.Telas.destaqueNoGrupo, ZappyVisual.Surface, 0.48f),
             PaletaDeCores.IdentidadeDaInterface.MatchdayAtlas => Color.Lerp(ZappyVisual.Blue, ZappyVisual.Surface, 0.51f),
+            PaletaDeCores.IdentidadeDaInterface.PlaybookClassic => Color.Lerp(ZappyVisual.Yellow, ZappyVisual.Background, 0.40f),
             _ => Color.Lerp(ZappyVisual.Surface, ZappyVisual.Yellow, 0.65f)
         };
         internal static Color CorDoAroDoRetrato => ZappyVisual.Telas.IdentidadeAtiva switch
@@ -71,7 +72,8 @@ namespace PistasModulares
             PaletaDeCores.IdentidadeDaInterface.AcademySelect => ZappyVisual.Yellow,
             PaletaDeCores.IdentidadeDaInterface.TrophyRoom => ZappyVisual.Yellow,
             PaletaDeCores.IdentidadeDaInterface.LegendArchive => ZappyVisual.Yellow,
-            PaletaDeCores.IdentidadeDaInterface.MatchdayAtlas => ZappyVisual.Yellow,
+            PaletaDeCores.IdentidadeDaInterface.MatchdayAtlas or PaletaDeCores.IdentidadeDaInterface.PlaybookClassic
+                => ZappyVisual.Yellow,
             _ => ZappyVisual.White
         };
 
@@ -83,6 +85,11 @@ namespace PistasModulares
             if (ZappyVisual.UsaMatchdayAtlas)
             {
                 DesenharEtapaDoAtlas(area, etapa, final);
+                return;
+            }
+            if (ZappyVisual.UsaPlaybookClassic)
+            {
+                DesenharEtapaDoPlaybook(area, etapa, final);
                 return;
             }
             if (ZappyVisual.UsaLegendArchive)
@@ -143,6 +150,11 @@ namespace PistasModulares
                 DesenharClassificacaoDoAtlas(area, classificadas, vagas);
                 return;
             }
+            if (ZappyVisual.UsaPlaybookClassic)
+            {
+                DesenharClassificacaoEmDuasLinhas(area, classificadas, vagas, ZappyVisual.Blue, faixaInferior: true);
+                return;
+            }
             if (ZappyVisual.UsaTrophyRoom)
             {
                 DesenharClassificacaoDoTrophyRoom(area, classificadas, vagas);
@@ -197,7 +209,7 @@ namespace PistasModulares
                 DesenharPlacaDoHardwood(area, ZappyVisual.ScoreWell);
             else if (ZappyVisual.UsaOceanCup)
                 DesenharPlacarDoOcean(area);
-            else if (ZappyVisual.UsaMatchdayAtlas)
+            else if (ZappyVisual.UsaMatchdayAtlas || ZappyVisual.UsaPlaybookClassic)
                 DesenharMolduraArredondada(area, ZappyVisual.Brand, Moldura, 4f);
             else if (ZappyVisual.UsaAcademySelect || ZappyVisual.UsaLegendArchive)
                 DesenharMolduraArredondada(area, ZappyVisual.Blue, Moldura, 4f);
@@ -238,6 +250,13 @@ namespace PistasModulares
                 DesenharColocacaoDoAtlas(etiqueta, lugar, rotulo, estilo);
                 return;
             }
+            if (ZappyVisual.UsaPlaybookClassic)
+            {
+                bool primeiro = lugar == 1;
+                DesenharMolduraArredondada(etiqueta, primeiro ? ZappyVisual.ScoreWell : ZappyVisual.Brand, Moldura, 3f);
+                Rotulo(etiqueta, rotulo.ToUpperInvariant(), estilo, primeiro ? ZappyVisual.Blue : ZappyVisual.White);
+                return;
+            }
             if (ZappyVisual.UsaAcademySelect || ZappyVisual.UsaLegendArchive)
             {
                 Color cor = lugar == 1 ? ZappyVisual.Yellow : ZappyVisual.White;
@@ -273,9 +292,14 @@ namespace PistasModulares
                 DesenharCartaoDoAtlas(area, emDestaque, opacidade);
                 return;
             }
-            if (ZappyVisual.UsaAcademySelect || ZappyVisual.UsaLegendArchive)
+            if (ZappyVisual.UsaAcademySelect || ZappyVisual.UsaLegendArchive || ZappyVisual.UsaPlaybookClassic)
             {
-                Color faixa = ZappyVisual.UsaLegendArchive ? Moldura : ZappyVisual.Blue;
+                Color faixa = ZappyVisual.Telas.IdentidadeAtiva switch
+                {
+                    PaletaDeCores.IdentidadeDaInterface.LegendArchive => Moldura,
+                    PaletaDeCores.IdentidadeDaInterface.PlaybookClassic => ZappyVisual.Telas.destaqueNoGrupo,
+                    _ => ZappyVisual.Blue
+                };
                 DesenharCartaoClaro(area, emDestaque, faixa, opacidade);
                 return;
             }
@@ -307,6 +331,11 @@ namespace PistasModulares
             if (ZappyVisual.UsaMatchdayAtlas)
             {
                 DesenharEtiquetaDoAtlas(area, rotulo, estilo, resultado);
+                return;
+            }
+            if (ZappyVisual.UsaPlaybookClassic)
+            {
+                DesenharEtiquetaDoPlaybook(area, rotulo, estilo, resultado);
                 return;
             }
             if (ZappyVisual.UsaTrophyRoom)
@@ -362,7 +391,7 @@ namespace PistasModulares
                 return;
             }
             if (ZappyVisual.UsaOceanCup || ZappyVisual.UsaAcademySelect || ZappyVisual.UsaTrophyRoom
-                || ZappyVisual.UsaLegendArchive || ZappyVisual.UsaMatchdayAtlas)
+                || ZappyVisual.UsaLegendArchive || ZappyVisual.UsaMatchdayAtlas || ZappyVisual.UsaPlaybookClassic)
             {
                 DesenharMolduraArredondada(area, fundo, borda, 6f, opacidade);
                 return;
@@ -384,6 +413,11 @@ namespace PistasModulares
             if (ZappyVisual.UsaMatchdayAtlas)
             {
                 DesenharEmblemaDoAtlas(area);
+                return;
+            }
+            if (ZappyVisual.UsaPlaybookClassic)
+            {
+                DesenharEmblemaDoPlaybook(area);
                 return;
             }
             if (ZappyVisual.UsaLegendArchive)
@@ -450,16 +484,19 @@ namespace PistasModulares
                 PaletaDeCores.IdentidadeDaInterface.TrophyRoom => ArteDoTrophyRoom.FundoDasTelas,
                 PaletaDeCores.IdentidadeDaInterface.LegendArchive => ArteDoLegendArchive.FundoDasTelas,
                 PaletaDeCores.IdentidadeDaInterface.MatchdayAtlas => ArteDoAtlas.FundoDasTelas,
+                PaletaDeCores.IdentidadeDaInterface.PlaybookClassic => ArteDoPlaybook.FundoDasTelas,
                 _ => ArteDoGreatHall.Arquitetura
             };
             if (arte != null)
-                Textura(area, arte, new Color(1f, 1f, 1f, 0.60f));
+                Textura(area, arte, new Color(1f, 1f, 1f, ZappyVisual.UsaPlaybookClassic ? 1f : 0.60f));
         }
 
         internal static void DesenharMarcaDaPaleta(Rect area, GUIStyle estilo = null)
         {
             if (ZappyVisual.UsaMatchdayAtlas)
                 DesenharMarcaDoAtlas(area, estilo);
+            else if (ZappyVisual.UsaPlaybookClassic)
+                DesenharMarcaDoPlaybook(area, estilo);
             else if (ZappyVisual.UsaTrophyRoom)
                 DesenharMarcaDoTrophyRoom(area, estilo);
             else if (ZappyVisual.UsaAcademySelect || ZappyVisual.UsaLegendArchive)

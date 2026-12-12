@@ -1124,7 +1124,8 @@ namespace PistasModulares
                 else if (destaque != null && !inicioDaEntradaNoRanking.HasValue)
                     DesenharDestaque(largura, altura);
 
-                if (ZappyVisual.UsaMatchdayAtlas && !abertura && mensagem == null && !terminou
+                if ((ZappyVisual.UsaMatchdayAtlas || ZappyVisual.UsaPlaybookClassic)
+                    && !abertura && mensagem == null && !terminou
                     && etapa < totalEtapas && pista != null && pista.RodadaConcluida)
                 {
                     var resumo = new Rect(largura - 172f, 12f, 156f, 32f);

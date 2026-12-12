@@ -35,14 +35,18 @@ namespace PistasModulares
                 numeroDaEtapaDoAcademy, ZappyVisual.Telas.destaqueNoGrupo);
         }
 
-        private static void DesenharClassificacaoEmDuasLinhas(Rect area, int classificadas, int vagas, Color faixa)
+        private static void DesenharClassificacaoEmDuasLinhas(Rect area, int classificadas, int vagas, Color faixa,
+            bool faixaInferior = false)
         {
             float largura = Mathf.Min(158f, area.width);
-            var placa = new Rect(area.xMax - largura, area.y, largura, 44f);
+            var placa = new Rect(area.xMax - largura, area.y, largura, faixaInferior ? 48f : 44f);
             bool completo = vagas > 0 && classificadas == vagas;
             Color fundo = completo ? Color.Lerp(ZappyVisual.ScoreWell, ZappyVisual.Yellow, 0.38f) : ZappyVisual.ScoreWell;
             DesenharMolduraArredondada(placa, fundo, Moldura, 6f);
-            Textura(new Rect(placa.xMax - 4f, placa.y + 5f, 2f, placa.height - 10f), Texture2D.whiteTexture, faixa);
+            if (faixaInferior)
+                DesenharFileteInferior(placa, completo ? ZappyVisual.Background : faixa);
+            else
+                Textura(new Rect(placa.xMax - 4f, placa.y + 5f, 2f, placa.height - 10f), Texture2D.whiteTexture, faixa);
 
             contagemEmDuasLinhas ??= CriarRotulo(ZappyVisual.ScoreFont, 24, TextAnchor.MiddleRight);
             rotuloEmDuasLinhas ??= CriarRotulo(ZappyVisual.SecondaryFont, 11, TextAnchor.MiddleRight);
