@@ -1123,6 +1123,13 @@ namespace PistasModulares
                     DesenharVencedora(largura, altura);
                 else if (destaque != null && !inicioDaEntradaNoRanking.HasValue)
                     DesenharDestaque(largura, altura);
+
+                if (ZappyVisual.UsaMatchdayAtlas && !abertura && mensagem == null && !terminou
+                    && etapa < totalEtapas && pista != null && pista.RodadaConcluida)
+                {
+                    var resumo = new Rect(largura - 172f, 12f, 156f, 32f);
+                    InterfaceComMoldura.DesenharEtiqueta(resumo, $"{pista.Classificadas} QUALIFIED", texto, resultado: true);
+                }
             }
 
             if (!abertura || ZappyVisual.Telas.abertura != PaletaDeCores.ModoDeAbertura.SoBolinhas)

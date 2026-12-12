@@ -24,13 +24,15 @@ namespace PistasModulares
         internal static bool UsaAcademySelect => Telas.IdentidadeAtiva == PaletaDeCores.IdentidadeDaInterface.AcademySelect;
         internal static bool UsaTrophyRoom => Telas.IdentidadeAtiva == PaletaDeCores.IdentidadeDaInterface.TrophyRoom;
         internal static bool UsaLegendArchive => Telas.IdentidadeAtiva == PaletaDeCores.IdentidadeDaInterface.LegendArchive;
-        internal static bool UsaPaineisClaros => UsaComicClash || UsaAcademySelect || UsaLegendArchive;
+        internal static bool UsaMatchdayAtlas => Telas.IdentidadeAtiva == PaletaDeCores.IdentidadeDaInterface.MatchdayAtlas;
+        internal static bool UsaPaineisClaros => UsaComicClash || UsaAcademySelect || UsaLegendArchive || UsaMatchdayAtlas;
         internal static bool UsaMarcaDaPaleta => UsaPaineisClaros || UsaTrophyRoom;
         internal static bool UsaInterfaceComMoldura => Telas.IdentidadeAtiva is PaletaDeCores.IdentidadeDaInterface.GreatHall
             or PaletaDeCores.IdentidadeDaInterface.CupHeritage or PaletaDeCores.IdentidadeDaInterface.DerbyNight
             or PaletaDeCores.IdentidadeDaInterface.HardwoodClassic or PaletaDeCores.IdentidadeDaInterface.OceanCup
             or PaletaDeCores.IdentidadeDaInterface.ComicClash or PaletaDeCores.IdentidadeDaInterface.AcademySelect
-            or PaletaDeCores.IdentidadeDaInterface.TrophyRoom or PaletaDeCores.IdentidadeDaInterface.LegendArchive;
+            or PaletaDeCores.IdentidadeDaInterface.TrophyRoom or PaletaDeCores.IdentidadeDaInterface.LegendArchive
+            or PaletaDeCores.IdentidadeDaInterface.MatchdayAtlas;
 
         internal static Color Background => Telas.fundoDoRanking;
         internal static Color Surface => Telas.baseDosPaineis;
@@ -87,6 +89,8 @@ namespace PistasModulares
         {
             get
             {
+                if (UsaMatchdayAtlas)
+                    return InterfaceComMoldura.FonteDosTitulosDoAtlas ?? Typography.Heading;
                 if (UsaInterfaceComMoldura && !UsaDerbyNight && !UsaOceanCup && !UsaPaineisClaros)
                     return InterfaceComMoldura.FonteDosTitulos ?? Typography.Heading;
                 return UsaCourtsideLive ? InterfaceCourtsideLive.FonteDosTitulos ?? Typography.Heading : Typography.Heading;
@@ -237,7 +241,8 @@ namespace PistasModulares
                 Color baseDoPainel = Telas.IdentidadeAtiva switch
                 {
                     PaletaDeCores.IdentidadeDaInterface.ComicClash => ScoreWell,
-                    PaletaDeCores.IdentidadeDaInterface.AcademySelect or PaletaDeCores.IdentidadeDaInterface.LegendArchive => Background,
+                    PaletaDeCores.IdentidadeDaInterface.AcademySelect or PaletaDeCores.IdentidadeDaInterface.LegendArchive
+                        or PaletaDeCores.IdentidadeDaInterface.MatchdayAtlas => Background,
                     _ => Surface
                 };
                 Color fundo = Color.Lerp(baseDoPainel, accent, 0.22f);
