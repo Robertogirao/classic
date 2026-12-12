@@ -3,6 +3,7 @@ using UnityEditor;
 using UnityEngine;
 using Ajustes = PistasModulares.MovimentoDeObstaculo.Ajustes;
 using Configuracao = PistasModulares.MovimentoDeObstaculo.Configuracao;
+using EfeitosAdicionais = PistasModulares.MovimentoDeObstaculo.EfeitosAdicionais;
 using Movimento = PistasModulares.MovimentoDeObstaculo.Movimento;
 
 namespace PistasModulares
@@ -48,48 +49,108 @@ namespace PistasModulares
                     Desenhar(campo(nameof(Configuracao.grausPorSegundo)), "Giro (°/s)");
                     break;
                 case Movimento.Personalizado:
-                    Desenhar(campo(nameof(Configuracao.efeitosPersonalizados)), "Efeitos");
-                    DesenharDeslocamento(campo);
-                    Desenhar(campo(nameof(Configuracao.grausPorSegundo)), "Giro (°/s)");
-                    Desenhar(campo(nameof(Configuracao.anguloDoBalanco)), "Ângulo do balanço (°)");
-                    SerializedProperty pulsar = ajustes.FindPropertyRelative(nameof(Ajustes.pulsarNoPersonalizado));
-                    Desenhar(pulsar, "Escala pulsante");
-                    if (pulsar.boolValue || pulsar.hasMultipleDifferentValues)
-                        DesenharEscala(ajustes);
+                    DesenharPersonalizado(campo, ajustes);
                     break;
                 case Movimento.EscalaPulsante:
                     DesenharEscala(ajustes);
                     break;
                 case Movimento.Orbita:
-                    Desenhar(ajustes.FindPropertyRelative(nameof(Ajustes.raiosDaOrbita)), "Raios X / Y",
-                        "Raios da órbita. A peça inicia na posição em que foi colocada.");
+                    DesenharOrbita(ajustes);
                     Desenhar(campo(nameof(Configuracao.duracaoDoCiclo)), "Ciclo (s)");
                     break;
                 case Movimento.GiroEmPassos:
-                    Desenhar(ajustes.FindPropertyRelative(nameof(Ajustes.anguloPorPasso)), "Passo (°)",
-                        "Um valor negativo inverte o sentido do giro.");
-                    Desenhar(ajustes.FindPropertyRelative(nameof(Ajustes.tempoDeGiro)), "Giro (s)");
-                    Desenhar(ajustes.FindPropertyRelative(nameof(Ajustes.pausaDoGiro)), "Pausa (s)");
+                    DesenharGiroEmPassos(ajustes);
                     break;
                 case Movimento.TrajetoPorPontos:
                     Desenhar(campo(nameof(Configuracao.duracaoDoCiclo)), "Ciclo (s)");
-                    Desenhar(ajustes.FindPropertyRelative(nameof(Ajustes.pontosDoTrajeto)), "Pontos do trajeto",
-                        "Coordenadas em relação ao pivô da peça. O último trecho fecha o trajeto na posição inicial.");
+                    DesenharPontosDoTrajeto(ajustes);
                     break;
                 case Movimento.VaiEVemComPausa:
-                    Desenhar(ajustes.FindPropertyRelative(nameof(Ajustes.direcaoDaIda)), "Direção X / Y");
-                    Desenhar(campo(nameof(Configuracao.distancia)), "Distância da ida", "Distância entre as duas pontas.");
-                    Desenhar(ajustes.FindPropertyRelative(nameof(Ajustes.tempoDaIda)), "Ida (s)");
-                    Desenhar(ajustes.FindPropertyRelative(nameof(Ajustes.tempoDaVolta)), "Volta (s)");
-                    Desenhar(ajustes.FindPropertyRelative(nameof(Ajustes.pausaNasPontas)), "Pausa nas pontas (s)");
+                    DesenharVaiEVemComPausa(ajustes, campo(nameof(Configuracao.distancia)), "Distância entre as duas pontas.");
                     break;
                 case Movimento.RecuoAoToque:
-                    Desenhar(ajustes.FindPropertyRelative(nameof(Ajustes.distanciaDoRecuo)), "Distância do recuo");
-                    Desenhar(ajustes.FindPropertyRelative(nameof(Ajustes.tempoDoRecuo)), "Recuo (s)");
-                    Desenhar(ajustes.FindPropertyRelative(nameof(Ajustes.pausaDoRecuo)), "Pausa (s)");
-                    Desenhar(ajustes.FindPropertyRelative(nameof(Ajustes.tempoDoRetorno)), "Retorno (s)");
+                    DesenharRecuo(ajustes);
                     break;
             }
+        }
+
+        private static void DesenharPersonalizado(Func<string, SerializedProperty> campo, SerializedProperty ajustes)
+        {
+            Desenhar(campo(nameof(Configuracao.efeitosPersonalizados)), "Efeitos");
+            SerializedProperty adicionais = ajustes.FindPropertyRelative(nameof(Ajustes.efeitosAdicionais));
+            Desenhar(adicionais, "Movimentos adicionais", "Combine estes movimentos entre si e com os efeitos acima.");
+            DesenharDeslocamento(campo);
+            Desenhar(campo(nameof(Configuracao.grausPorSegundo)), "Giro (°/s)");
+            Desenhar(campo(nameof(Configuracao.anguloDoBalanco)), "Ângulo do balanço (°)");
+            SerializedProperty pulsar = ajustes.FindPropertyRelative(nameof(Ajustes.pulsarNoPersonalizado));
+            Desenhar(pulsar, "Escala pulsante");
+            if (pulsar.boolValue || pulsar.hasMultipleDifferentValues)
+                DesenharEscala(ajustes);
+
+            var ativos = (EfeitosAdicionais)adicionais.intValue;
+            bool mistos = adicionais.hasMultipleDifferentValues;
+            const string dicaDoCiclo = "Use zero para usar o valor do campo Ciclo (s).";
+            if (mistos || (ativos & EfeitosAdicionais.Orbita) != 0)
+            {
+                EditorGUILayout.LabelField("Órbita", EditorStyles.boldLabel);
+                DesenharOrbita(ajustes);
+                Desenhar(ajustes.FindPropertyRelative(nameof(Ajustes.cicloDaOrbitaNoPersonalizado)), "Ciclo da órbita (s)", dicaDoCiclo);
+            }
+            if (mistos || (ativos & EfeitosAdicionais.GiroEmPassos) != 0)
+            {
+                EditorGUILayout.LabelField("Giro em passos", EditorStyles.boldLabel);
+                DesenharGiroEmPassos(ajustes);
+            }
+            if (mistos || (ativos & EfeitosAdicionais.TrajetoPorPontos) != 0)
+            {
+                EditorGUILayout.LabelField("Trajeto por pontos", EditorStyles.boldLabel);
+                Desenhar(ajustes.FindPropertyRelative(nameof(Ajustes.cicloDoTrajetoNoPersonalizado)), "Ciclo do trajeto (s)", dicaDoCiclo);
+                DesenharPontosDoTrajeto(ajustes);
+            }
+            if (mistos || (ativos & EfeitosAdicionais.VaiEVemComPausa) != 0)
+            {
+                EditorGUILayout.LabelField("Vai e vem com pausa", EditorStyles.boldLabel);
+                DesenharVaiEVemComPausa(ajustes, ajustes.FindPropertyRelative(nameof(Ajustes.distanciaDaIdaNoPersonalizado)),
+                    "Distância entre as duas pontas. Use zero para usar o valor do campo Distância.");
+            }
+            if (mistos || (ativos & EfeitosAdicionais.RecuoAoToque) != 0)
+            {
+                EditorGUILayout.LabelField("Recuo ao toque", EditorStyles.boldLabel);
+                DesenharRecuo(ajustes);
+            }
+        }
+
+        private static void DesenharOrbita(SerializedProperty ajustes) =>
+            Desenhar(ajustes.FindPropertyRelative(nameof(Ajustes.raiosDaOrbita)), "Raios X / Y",
+                "Raios da órbita. A peça inicia na posição em que foi colocada.");
+
+        private static void DesenharGiroEmPassos(SerializedProperty ajustes)
+        {
+            Desenhar(ajustes.FindPropertyRelative(nameof(Ajustes.anguloPorPasso)), "Passo (°)",
+                "Um valor negativo inverte o sentido do giro.");
+            Desenhar(ajustes.FindPropertyRelative(nameof(Ajustes.tempoDeGiro)), "Giro (s)");
+            Desenhar(ajustes.FindPropertyRelative(nameof(Ajustes.pausaDoGiro)), "Pausa (s)");
+        }
+
+        private static void DesenharPontosDoTrajeto(SerializedProperty ajustes) =>
+            Desenhar(ajustes.FindPropertyRelative(nameof(Ajustes.pontosDoTrajeto)), "Pontos do trajeto",
+                "Coordenadas em relação ao pivô da peça. O último trecho fecha o trajeto na posição inicial.");
+
+        private static void DesenharVaiEVemComPausa(SerializedProperty ajustes, SerializedProperty distancia, string dica)
+        {
+            Desenhar(ajustes.FindPropertyRelative(nameof(Ajustes.direcaoDaIda)), "Direção X / Y");
+            Desenhar(distancia, "Distância da ida", dica);
+            Desenhar(ajustes.FindPropertyRelative(nameof(Ajustes.tempoDaIda)), "Ida (s)");
+            Desenhar(ajustes.FindPropertyRelative(nameof(Ajustes.tempoDaVolta)), "Volta (s)");
+            Desenhar(ajustes.FindPropertyRelative(nameof(Ajustes.pausaNasPontas)), "Pausa nas pontas (s)");
+        }
+
+        private static void DesenharRecuo(SerializedProperty ajustes)
+        {
+            Desenhar(ajustes.FindPropertyRelative(nameof(Ajustes.distanciaDoRecuo)), "Distância do recuo");
+            Desenhar(ajustes.FindPropertyRelative(nameof(Ajustes.tempoDoRecuo)), "Recuo (s)");
+            Desenhar(ajustes.FindPropertyRelative(nameof(Ajustes.pausaDoRecuo)), "Pausa (s)");
+            Desenhar(ajustes.FindPropertyRelative(nameof(Ajustes.tempoDoRetorno)), "Retorno (s)");
         }
 
         private static void DesenharDeslocamento(Func<string, SerializedProperty> campo)

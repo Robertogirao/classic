@@ -105,6 +105,7 @@ namespace PistasModulares
                 guidDoQuadroDeAbertura = EditorPrefs.GetString(ChaveDoQuadroDeAbertura, "");
             }
             apresentacao ??= new Torneio.Apresentacao();
+            apresentacao.ConfigurarRitmoDoGrupo(apresentacao.SegundosPorZoomEmGrupo, apresentacao.SegundosPorEntradaEmGrupo);
             if (!preferencias.wallpaperConfigurado)
                 apresentacao.opacidadeDoWallpaper = Torneio.Apresentacao.OpacidadePadraoDoWallpaper;
             if (!preferencias.tempoDaAberturaConfigurado)
@@ -245,11 +246,19 @@ namespace PistasModulares
                 }
                 apresentacao.segundosDeEsperaNaLargada = LerDuracao("Espera na largada (s)",
                     apresentacao.segundosDeEsperaNaLargada);
-                apresentacao.segundosDoZoomDaEliminacao = LerDuracao("Zoom da eliminação (s)",
+                apresentacao.segundosDoZoomDaEliminacao = LerDuracao("Zoom individual (s)",
                     apresentacao.segundosDoZoomDaEliminacao);
                 apresentacao.animarEliminacoes = EditorGUILayout.Toggle(new GUIContent("Animar eliminações",
                     "Anima o zoom na pista e a entrada dos retratos e nomes nas eliminações individuais e em grupo."),
                     apresentacao.animarEliminacoes);
+                using (new EditorGUI.DisabledScope(!apresentacao.animarEliminacoes))
+                {
+                    float zoomDoGrupo = LerDuracao("Zoom por bolinha (s)", apresentacao.SegundosPorZoomEmGrupo,
+                        "Tempo de foco em cada bolinha nas eliminações em grupo. Use zero para pular esses focos.");
+                    float entradaDoGrupo = LerDuracao("Entrada dos nomes (s)", apresentacao.SegundosPorEntradaEmGrupo,
+                        "Duração da entrada de cada participante no grupo. O próximo nome começa na metade da animação anterior. Use zero para exibir todos juntos.");
+                    apresentacao.ConfigurarRitmoDoGrupo(zoomDoGrupo, entradaDoGrupo);
+                }
                 apresentacao.segundosDaEliminacaoIndividual = LerDuracao("Eliminação individual (mín. s)",
                     apresentacao.segundosDaEliminacaoIndividual);
                 apresentacao.descolorirEliminadas = EditorGUILayout.Toggle(new GUIContent("Descolorir bolinhas eliminadas",
@@ -412,9 +421,9 @@ namespace PistasModulares
             aviso = null;
         }
 
-        private static float LerDuracao(string rotulo, float valor)
+        private static float LerDuracao(string rotulo, float valor, string dica = "")
         {
-            float segundos = EditorGUILayout.FloatField(rotulo, valor);
+            float segundos = EditorGUILayout.FloatField(new GUIContent(rotulo, dica), valor);
             return float.IsNaN(segundos) || float.IsInfinity(segundos) ? valor : Mathf.Max(0f, segundos);
         }
 

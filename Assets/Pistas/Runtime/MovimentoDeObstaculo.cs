@@ -151,17 +151,25 @@ namespace PistasModulares
         private void AplicarEfeitos(float onda)
         {
             Vector2 direcao = Direcao();
-            bool desloca = direcao != Vector2.zero;
+            bool desloca = direcao != Vector2.zero || Usa(EfeitosAdicionais.Orbita | EfeitosAdicionais.TrajetoPorPontos |
+                EfeitosAdicionais.VaiEVemComPausa) || (recuando && Usa(EfeitosAdicionais.RecuoAoToque));
             bool gira = Usa(Efeitos.Giro);
             bool balanca = Usa(Efeitos.Balanco);
+            bool giraEmPassos = Usa(EfeitosAdicionais.GiroEmPassos);
             if (gira)
                 giroPersonalizado = Mathf.Repeat(giroPersonalizado + grausPorSegundo * Time.fixedDeltaTime, 360f);
 
-            Vector2 posicao = centro + direcao * (distancia * onda);
+            Vector2 posicao = centro + direcao * (Finito(distancia) * onda);
+            if (desloca)
+                posicao += DeslocamentoDosEfeitosAdicionais();
             float angulo = anguloInicial + giroPersonalizado + (balanca ? anguloDoBalanco * onda : 0f);
-            if (desloca && (gira || balanca))
+            if (giraEmPassos)
+                angulo = AnguloMaisProximo(angulo + RotacaoEmPassos());
+
+            bool rotaciona = gira || balanca || giraEmPassos;
+            if (desloca && rotaciona)
                 corpo.MovePositionAndRotation(posicao, angulo);
-            else if (gira || balanca)
+            else if (rotaciona)
                 corpo.MoveRotation(angulo);
             else if (desloca)
                 corpo.MovePosition(posicao);

@@ -38,8 +38,9 @@ namespace PistasModulares
         private const int CapacidadeDaEsteira = 11;
         private const int LimiteDosNumerosMaiores = 48;
         private const float TempoPadraoDoZoom = 0.85f;
-        private const float TempoMinimoDoZoomEmGrupo = 0.24f;
-        private const float TempoAlvoDosZoomsEmGrupo = 3.4f;
+        private const float TempoPadraoDoZoomEmGrupo = 1f;
+        private const float TempoPadraoDaEntradaEmGrupo = 0.65f;
+        private const float RespiroParaLerUltimoNome = 0.60f;
         private const float DuracaoDaEntradaNoRanking = 0.45f;
         private const float DuracaoDosConfetes = 3.4f;
         private const float TempoGravadoDepoisDaVitoria = 20f;
@@ -129,6 +130,22 @@ namespace PistasModulares
             public float segundosPorPaginaDeEliminadas = 2.2f;
             public bool desativarAudioDasEliminadas;
             public bool descolorirEliminadas;
+            [SerializeField] private bool ritmoDoGrupoConfigurado;
+            [SerializeField] private float segundosPorZoomEmGrupo;
+            [SerializeField] private float segundosPorEntradaEmGrupo;
+
+            public float SegundosPorZoomEmGrupo => ritmoDoGrupoConfigurado ? segundosPorZoomEmGrupo
+                : segundosDoZoomDaEliminacao > 0f && !float.IsInfinity(segundosDoZoomDaEliminacao) ? TempoPadraoDoZoomEmGrupo : 0f;
+
+            public float SegundosPorEntradaEmGrupo => ritmoDoGrupoConfigurado
+                ? segundosPorEntradaEmGrupo : TempoPadraoDaEntradaEmGrupo;
+
+            public void ConfigurarRitmoDoGrupo(float zoom, float entrada)
+            {
+                segundosPorZoomEmGrupo = TempoNaoNegativo(zoom);
+                segundosPorEntradaEmGrupo = TempoNaoNegativo(entrada);
+                ritmoDoGrupoConfigurado = true;
+            }
 
             public Color CorDoContorno => new Color(corDoContorno.r, corDoContorno.g, corDoContorno.b, 1f);
             public bool TemMusica => musica != null || UsaPastaDeMusicas;
@@ -320,7 +337,7 @@ namespace PistasModulares
         private Colocacao[] grupoEmDestaque;
         private int inicioDoGrupo;
         private float inicioDaEntradaDoGrupo;
-        private float duracaoDaEntradaDoGrupo;
+        private float duracaoDeCadaEntradaDoGrupo;
         private string mensagem;
         private Texture2D anelDoZoomDaEliminacao;
         private Texture2D sombraDoZoomDaEliminacao;
@@ -733,17 +750,8 @@ namespace PistasModulares
             bool temAudio = !apresentacao.desativarAudioDasEliminadas && audioDoTorneio != null &&
                 posicoes.Any(posicao => posicao.participante.Audio != null);
             bool pausarTrilha = temAudio && audioDoTorneio?.TemTrilha == true;
-            float zoom = apresentacao.segundosDoZoomDaEliminacao;
-            if (!(zoom > 0f) || float.IsInfinity(zoom))
-                zoom = 0f;
-
-            float segundosPorZoom = individual ? zoom : 0f;
-            if (!individual && apresentacao.animarEliminacoes)
-            {
-                float tempoPorBolinha = Mathf.Clamp(TempoAlvoDosZoomsEmGrupo / posicoes.Length,
-                    TempoMinimoDoZoomEmGrupo, TempoPadraoDoZoom);
-                segundosPorZoom = Mathf.Min(zoom, tempoPorBolinha);
-            }
+            float segundosPorZoom = individual ? TempoNaoNegativo(apresentacao.segundosDoZoomDaEliminacao)
+                : apresentacao.animarEliminacoes ? TempoNaoNegativo(apresentacao.SegundosPorZoomEmGrupo) : 0f;
 
             bool usarZoom = individual || segundosPorZoom > 0f;
             float espera = usarZoom ? segundosPorZoom * posicoes.Length : EsperaAntesDoGrupo;
@@ -794,7 +802,7 @@ namespace PistasModulares
             if (apresentacao.animarEliminacoes)
             {
                 tempoPorPagina = Mathf.Max(0.75f, tempoPorPagina);
-                duracaoDaEntradaDoGrupo = Mathf.Min(1.6f, tempoPorPagina * 0.72f);
+                duracaoDeCadaEntradaDoGrupo = TempoNaoNegativo(apresentacao.SegundosPorEntradaEmGrupo);
             }
 
             grupoEmDestaque = posicoes;
@@ -804,26 +812,27 @@ namespace PistasModulares
                 {
                     inicioDaEntradaDoGrupo = Time.unscaledTime;
                     int quantidade = Mathf.Min(porPagina, posicoes.Length - inicioDoGrupo);
-                    yield return ApresentarPagina(posicoes, inicioDoGrupo, quantidade, tempoPorPagina, temFotos && temAudio);
+                    float fimDaEntrada = (quantidade - 1) * IntervaloEntreRetratosEmGrupo + duracaoDeCadaEntradaDoGrupo;
+                    float tempoMinimo = fimDaEntrada > 0f ? Mathf.Max(tempoPorPagina, fimDaEntrada + RespiroParaLerUltimoNome) : tempoPorPagina;
+                    yield return ApresentarPagina(posicoes, inicioDoGrupo, quantidade, tempoMinimo, temFotos && temAudio);
                 }
             }
             finally
             {
                 grupoEmDestaque = null;
-                duracaoDaEntradaDoGrupo = 0f;
+                duracaoDeCadaEntradaDoGrupo = 0f;
             }
         }
 
-        private float DuracaoDoRetratoEmGrupo => Mathf.Min(0.42f, duracaoDaEntradaDoGrupo * 0.65f);
+        private float IntervaloEntreRetratosEmGrupo => duracaoDeCadaEntradaDoGrupo * 0.5f;
 
-        private float IntervaloEntreRetratosEmGrupo(int total) => Mathf.Min(0.14f,
-            (duracaoDaEntradaDoGrupo - DuracaoDoRetratoEmGrupo) / Mathf.Max(1, total - 1));
+        private static float TempoNaoNegativo(float segundos) => segundos > 0f && !float.IsInfinity(segundos) ? segundos : 0f;
 
         private IEnumerator ApresentarPagina(Colocacao[] posicoes, int inicio, int quantidade, float tempoMinimo, bool tocarAudio = true)
         {
             float inicioDaPagina = Time.unscaledTime;
             float fimDoTempoMinimo = inicioDaPagina + tempoMinimo;
-            float intervalo = IntervaloEntreRetratosEmGrupo(quantidade);
+            float intervalo = IntervaloEntreRetratosEmGrupo;
             bool tocouAudio = false;
             for (int i = inicio; tocarAudio && i < inicio + quantidade; i++)
             {
@@ -1303,8 +1312,8 @@ namespace PistasModulares
             float tamanhoDoIcone = Mathf.Min(temFotos ? 68f : 30f, alturaDaCelula - alturaDoTexto);
             float y = topo + Mathf.Max(0f, (espacoDisponivel - linhas * alturaDaCelula) * 0.35f);
             float tempoDaEntrada = Time.unscaledTime - inicioDaEntradaDoGrupo;
-            float duracaoDoRetrato = DuracaoDoRetratoEmGrupo;
-            float intervaloEntreRetratos = IntervaloEntreRetratosEmGrupo(total);
+            float duracaoDoRetrato = duracaoDeCadaEntradaDoGrupo;
+            float intervaloEntreRetratos = IntervaloEntreRetratosEmGrupo;
 
             for (int i = 0; i < total; i++)
             {

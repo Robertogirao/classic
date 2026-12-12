@@ -62,8 +62,10 @@ namespace PistasModulares
         private string mensagem;
         private MessageType tipoDaMensagem;
 
-        private bool TemTrajeto => adicionarMovimento &&
-            movimento?.predefinicao == MovimentoDeObstaculo.Movimento.TrajetoPorPontos;
+        private bool TemTrajeto => adicionarMovimento && movimento != null &&
+            (movimento.predefinicao == MovimentoDeObstaculo.Movimento.TrajetoPorPontos ||
+                (movimento.predefinicao == MovimentoDeObstaculo.Movimento.Personalizado && movimento.ajustes is { } ajustes &&
+                    (ajustes.efeitosAdicionais & MovimentoDeObstaculo.EfeitosAdicionais.TrajetoPorPontos) != 0));
 
         [MenuItem(Menu, false, 11)]
         private static void Abrir()
