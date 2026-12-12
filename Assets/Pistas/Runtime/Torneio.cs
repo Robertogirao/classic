@@ -1045,7 +1045,7 @@ namespace PistasModulares
                 nomeNoGrupo = Estilo(fonteDosNomes, 16, corDosNomes);
                 nomeNoGrupo.wordWrap = true;
                 if (ZappyVisual.UsaInterfaceComMoldura)
-                    colocacaoNoGrupo = Estilo(ZappyVisual.ScoreFont, 12, ZappyVisual.Blue);
+                    colocacaoNoGrupo = Estilo(ZappyVisual.ScoreFont, 12, ZappyVisual.UsaJellyfishFields ? ZappyVisual.Yellow : ZappyVisual.Blue);
                 etapaNoCanto = Estilo(ZappyVisual.HeadingFont, 18, ZappyVisual.White, TextAnchor.MiddleLeft);
                 etapaNoCanto.padding = new RectOffset(13, 6, 0, 0);
                 classificadasNoCanto = Estilo(ZappyVisual.ScoreFont, 15, ZappyVisual.Lavender, TextAnchor.MiddleRight);
@@ -1063,7 +1063,8 @@ namespace PistasModulares
                         marcaDaAbertura.fontSize = Mathf.Max(8, Mathf.FloorToInt(14f * LarguraDoNomeComChamada / larguraDoNome));
                 }
                 sloganDaAbertura = Estilo(ZappyVisual.BodyFont, 10,
-                    ZappyVisual.UsaPaineisClaros ? ZappyVisual.Background : ZappyVisual.Lavender, TextAnchor.UpperLeft);
+                    ZappyVisual.UsaPaineisClaros || ZappyVisual.UsaJellyfishFields ? ZappyVisual.Background : ZappyVisual.Lavender,
+                    TextAnchor.UpperLeft);
             }
 
             float escala = Mathf.Min(Screen.width / 960f, Screen.height / 540f);
@@ -1124,7 +1125,7 @@ namespace PistasModulares
                 else if (destaque != null && !inicioDaEntradaNoRanking.HasValue)
                     DesenharDestaque(largura, altura);
 
-                if ((ZappyVisual.UsaMatchdayAtlas || ZappyVisual.UsaPlaybookClassic)
+                if ((ZappyVisual.UsaMatchdayAtlas || ZappyVisual.UsaPlaybookClassic || ZappyVisual.UsaJellyfishFields)
                     && !abertura && mensagem == null && !terminou
                     && etapa < totalEtapas && pista != null && pista.RodadaConcluida)
                 {
@@ -1340,7 +1341,8 @@ namespace PistasModulares
                 bool emDestaque = participante == participanteEmAudio;
                 var moldura = new Rect(x - larguraDaCelula * 0.5f + 5f, yIcone - 7f,
                     larguraDaCelula - 10f, Mathf.Min(alturaDaCelula - 2f, tamanhoDoIcone + alturaDoTexto + 12f));
-                if (ZappyVisual.UsaInterfaceComMoldura && (temFotos || total <= 12 || (ZappyVisual.UsaPaineisClaros && emDestaque)))
+                if (ZappyVisual.UsaInterfaceComMoldura && (temFotos || total <= 12 || ZappyVisual.UsaJellyfishFields
+                    || (ZappyVisual.UsaPaineisClaros && emDestaque)))
                     InterfaceComMoldura.DesenharCartao(moldura, emDestaque, Mathf.SmoothStep(0f, 1f, progresso));
                 else if (emDestaque)
                     ZappyVisual.DrawPanel(new Rect(x - larguraDaCelula * 0.5f + 2f, yIcone - 4f,
@@ -1434,7 +1436,16 @@ namespace PistasModulares
                 ZappyVisual.DrawClayChip(placaDoResultado, ZappyVisual.Yellow);
                 GUI.Label(new Rect(20f, yDoResultado, largura - 40f, 42f), resultado, rotuloDaVitoria);
             }
-            GUI.Label(new Rect(20f, alturaDaPista * 0.72f, largura - 40f, 54f), destaque.participante.Nome, nomeEmDestaque);
+            var areaDoNome = new Rect(20f, alturaDaPista * 0.72f, largura - 40f, 54f);
+            if (ZappyVisual.UsaJellyfishFields && Event.current.type == EventType.Repaint)
+            {
+                float medida = nomeEmDestaque.CalcSize(new GUIContent(destaque.participante.Nome)).x;
+                float larguraDoPainel = Mathf.Clamp(medida + 36f, 150f, areaDoNome.width);
+                var painelDoNome = new Rect(areaDoNome.center.x - larguraDoPainel * 0.5f,
+                    areaDoNome.y, larguraDoPainel, areaDoNome.height);
+                InterfaceComMoldura.DesenharPainel(painelDoNome, ZappyVisual.Surface, InterfaceComMoldura.Moldura);
+            }
+            GUI.Label(areaDoNome, destaque.participante.Nome, nomeEmDestaque);
         }
 
         private void DesenharIconeDaCampea(ParticipanteDoTorneio campea, Rect area)

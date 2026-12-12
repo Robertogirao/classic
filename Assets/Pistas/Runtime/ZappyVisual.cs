@@ -26,15 +26,17 @@ namespace PistasModulares
         internal static bool UsaLegendArchive => Telas.IdentidadeAtiva == PaletaDeCores.IdentidadeDaInterface.LegendArchive;
         internal static bool UsaMatchdayAtlas => Telas.IdentidadeAtiva == PaletaDeCores.IdentidadeDaInterface.MatchdayAtlas;
         internal static bool UsaPlaybookClassic => Telas.IdentidadeAtiva == PaletaDeCores.IdentidadeDaInterface.PlaybookClassic;
+        internal static bool UsaJellyfishFields => Telas.IdentidadeAtiva == PaletaDeCores.IdentidadeDaInterface.JellyfishFields;
         internal static bool UsaPaineisClaros => UsaComicClash || UsaAcademySelect || UsaLegendArchive || UsaMatchdayAtlas
             || UsaPlaybookClassic;
-        internal static bool UsaMarcaDaPaleta => UsaPaineisClaros || UsaTrophyRoom;
+        internal static bool UsaMarcaDaPaleta => UsaPaineisClaros || UsaTrophyRoom || UsaJellyfishFields;
         internal static bool UsaInterfaceComMoldura => Telas.IdentidadeAtiva is PaletaDeCores.IdentidadeDaInterface.GreatHall
             or PaletaDeCores.IdentidadeDaInterface.CupHeritage or PaletaDeCores.IdentidadeDaInterface.DerbyNight
             or PaletaDeCores.IdentidadeDaInterface.HardwoodClassic or PaletaDeCores.IdentidadeDaInterface.OceanCup
             or PaletaDeCores.IdentidadeDaInterface.ComicClash or PaletaDeCores.IdentidadeDaInterface.AcademySelect
             or PaletaDeCores.IdentidadeDaInterface.TrophyRoom or PaletaDeCores.IdentidadeDaInterface.LegendArchive
-            or PaletaDeCores.IdentidadeDaInterface.MatchdayAtlas or PaletaDeCores.IdentidadeDaInterface.PlaybookClassic;
+            or PaletaDeCores.IdentidadeDaInterface.MatchdayAtlas or PaletaDeCores.IdentidadeDaInterface.PlaybookClassic
+            or PaletaDeCores.IdentidadeDaInterface.JellyfishFields;
 
         internal static Color Background => Telas.fundoDoRanking;
         internal static Color Surface => Telas.baseDosPaineis;
@@ -95,7 +97,7 @@ namespace PistasModulares
                     return InterfaceComMoldura.FonteDosTitulosDoAtlas ?? Typography.Heading;
                 if (UsaPlaybookClassic)
                     return InterfaceComMoldura.FonteDosTitulosDoPlaybook ?? Typography.Heading;
-                if (UsaInterfaceComMoldura && !UsaDerbyNight && !UsaOceanCup && !UsaPaineisClaros)
+                if (UsaInterfaceComMoldura && !UsaDerbyNight && !UsaOceanCup && !UsaPaineisClaros && !UsaJellyfishFields)
                     return InterfaceComMoldura.FonteDosTitulos ?? Typography.Heading;
                 return UsaCourtsideLive ? InterfaceCourtsideLive.FonteDosTitulos ?? Typography.Heading : Typography.Heading;
             }

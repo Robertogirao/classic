@@ -39,7 +39,8 @@ namespace PistasModulares
             [InspectorName("Trophy Room")] TrophyRoom,
             [InspectorName("Legend Archive")] LegendArchive,
             [InspectorName("Matchday Atlas")] MatchdayAtlas,
-            [InspectorName("Playbook Classic")] PlaybookClassic
+            [InspectorName("Playbook Classic")] PlaybookClassic,
+            [InspectorName("Jellyfish Fields")] JellyfishFields
         }
 
         [Serializable]
@@ -89,7 +90,8 @@ namespace PistasModulares
                 or IdentidadeDaInterface.GreatHall or IdentidadeDaInterface.CupHeritage or IdentidadeDaInterface.DerbyNight
                 or IdentidadeDaInterface.HardwoodClassic or IdentidadeDaInterface.OceanCup or IdentidadeDaInterface.ComicClash
                 or IdentidadeDaInterface.AcademySelect or IdentidadeDaInterface.TrophyRoom or IdentidadeDaInterface.LegendArchive
-                or IdentidadeDaInterface.MatchdayAtlas or IdentidadeDaInterface.PlaybookClassic;
+                or IdentidadeDaInterface.MatchdayAtlas or IdentidadeDaInterface.PlaybookClassic
+                or IdentidadeDaInterface.JellyfishFields;
 
             [Header("Interface")]
             [ColorUsage(false)] public Color fundoDoRanking = Rgb(0x0C022C);

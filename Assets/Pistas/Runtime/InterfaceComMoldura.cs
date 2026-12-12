@@ -51,6 +51,7 @@ namespace PistasModulares
             PaletaDeCores.IdentidadeDaInterface.LegendArchive => Color.Lerp(ZappyVisual.Telas.destaqueNoGrupo, ZappyVisual.Surface, 0.48f),
             PaletaDeCores.IdentidadeDaInterface.MatchdayAtlas => Color.Lerp(ZappyVisual.Blue, ZappyVisual.Surface, 0.51f),
             PaletaDeCores.IdentidadeDaInterface.PlaybookClassic => Color.Lerp(ZappyVisual.Yellow, ZappyVisual.Background, 0.40f),
+            PaletaDeCores.IdentidadeDaInterface.JellyfishFields => Color.Lerp(ZappyVisual.Blue, ZappyVisual.Brand, 0.25f),
             _ => Color.Lerp(ZappyVisual.Surface, ZappyVisual.Yellow, 0.65f)
         };
         internal static Color CorDoAroDoRetrato => ZappyVisual.Telas.IdentidadeAtiva switch
@@ -58,7 +59,7 @@ namespace PistasModulares
             PaletaDeCores.IdentidadeDaInterface.DerbyNight or PaletaDeCores.IdentidadeDaInterface.ComicClash => Moldura,
             PaletaDeCores.IdentidadeDaInterface.AcademySelect => ZappyVisual.Blue,
             PaletaDeCores.IdentidadeDaInterface.LegendArchive => ZappyVisual.Telas.destaqueNoGrupo,
-            PaletaDeCores.IdentidadeDaInterface.MatchdayAtlas => ZappyVisual.Blue,
+            PaletaDeCores.IdentidadeDaInterface.MatchdayAtlas or PaletaDeCores.IdentidadeDaInterface.JellyfishFields => ZappyVisual.Blue,
             _ => ZappyVisual.Yellow
         };
         private static Color Marfim => Color.Lerp(ZappyVisual.White, ZappyVisual.Yellow, 0.22f);
@@ -74,6 +75,7 @@ namespace PistasModulares
             PaletaDeCores.IdentidadeDaInterface.LegendArchive => ZappyVisual.Yellow,
             PaletaDeCores.IdentidadeDaInterface.MatchdayAtlas or PaletaDeCores.IdentidadeDaInterface.PlaybookClassic
                 => ZappyVisual.Yellow,
+            PaletaDeCores.IdentidadeDaInterface.JellyfishFields => ZappyVisual.Blue,
             _ => ZappyVisual.White
         };
 
@@ -82,6 +84,11 @@ namespace PistasModulares
             if (Event.current.type != EventType.Repaint)
                 return;
 
+            if (ZappyVisual.UsaJellyfishFields)
+            {
+                DesenharEtapaDaJellyfish(area, etapa, final);
+                return;
+            }
             if (ZappyVisual.UsaMatchdayAtlas)
             {
                 DesenharEtapaDoAtlas(area, etapa, final);
@@ -145,6 +152,11 @@ namespace PistasModulares
             if (Event.current.type != EventType.Repaint)
                 return;
 
+            if (ZappyVisual.UsaJellyfishFields)
+            {
+                DesenharClassificacaoDaJellyfish(area, classificadas, vagas);
+                return;
+            }
             if (ZappyVisual.UsaMatchdayAtlas)
             {
                 DesenharClassificacaoDoAtlas(area, classificadas, vagas);
@@ -209,6 +221,8 @@ namespace PistasModulares
                 DesenharPlacaDoHardwood(area, ZappyVisual.ScoreWell);
             else if (ZappyVisual.UsaOceanCup)
                 DesenharPlacarDoOcean(area);
+            else if (ZappyVisual.UsaJellyfishFields)
+                DesenharCapsulaDaJellyfish(area);
             else if (ZappyVisual.UsaMatchdayAtlas || ZappyVisual.UsaPlaybookClassic)
                 DesenharMolduraArredondada(area, ZappyVisual.Brand, Moldura, 4f);
             else if (ZappyVisual.UsaAcademySelect || ZappyVisual.UsaLegendArchive)
@@ -245,6 +259,14 @@ namespace PistasModulares
         {
             float largura = Mathf.Min(46f, area.width);
             var etiqueta = new Rect(area.center.x - largura * 0.5f, area.y, largura, area.height);
+            if (ZappyVisual.UsaJellyfishFields)
+            {
+                bool primeiro = lugar == 1;
+                DesenharMolduraArredondada(etiqueta, primeiro ? ZappyVisual.Yellow : ZappyVisual.Brand,
+                    Moldura, etiqueta.height * 0.5f);
+                Rotulo(etiqueta, rotulo.ToUpperInvariant(), estilo, primeiro ? ZappyVisual.Background : ZappyVisual.White);
+                return;
+            }
             if (ZappyVisual.UsaMatchdayAtlas)
             {
                 DesenharColocacaoDoAtlas(etiqueta, lugar, rotulo, estilo);
@@ -278,7 +300,7 @@ namespace PistasModulares
         internal static void DesenharNumeroNaPista(Rect area, string numero, GUIStyle estilo, Color bolinha)
         {
             var sombra = new Rect(area.x + 1f, area.y + 1f, area.width, area.height);
-            bool adaptarContraste = ZappyVisual.UsaPaineisClaros || ZappyVisual.UsaTrophyRoom;
+            bool adaptarContraste = ZappyVisual.UsaPaineisClaros || ZappyVisual.UsaTrophyRoom || ZappyVisual.UsaJellyfishFields;
             Color cor = adaptarContraste ? AnimacaoDaVitoria.TextoLegivel(bolinha, ZappyVisual.Background) : ZappyVisual.White;
             Color contorno = adaptarContraste ? AnimacaoDaVitoria.TextoLegivel(cor, ZappyVisual.Background) : ZappyVisual.ScoreWell;
             Rotulo(sombra, numero, estilo, contorno);
@@ -287,6 +309,11 @@ namespace PistasModulares
 
         internal static void DesenharCartao(Rect area, bool emDestaque = false, float opacidade = 1f)
         {
+            if (ZappyVisual.UsaJellyfishFields)
+            {
+                DesenharCartaoDaJellyfish(area, emDestaque, opacidade);
+                return;
+            }
             if (ZappyVisual.UsaMatchdayAtlas)
             {
                 DesenharCartaoDoAtlas(area, emDestaque, opacidade);
@@ -328,6 +355,11 @@ namespace PistasModulares
 
         internal static void DesenharEtiqueta(Rect area, string rotulo, GUIStyle estilo, bool resultado = false)
         {
+            if (ZappyVisual.UsaJellyfishFields)
+            {
+                DesenharEtiquetaDaJellyfish(area, rotulo, estilo, resultado);
+                return;
+            }
             if (ZappyVisual.UsaMatchdayAtlas)
             {
                 DesenharEtiquetaDoAtlas(area, rotulo, estilo, resultado);
@@ -385,6 +417,11 @@ namespace PistasModulares
 
         internal static void DesenharPainel(Rect area, Color fundo, Color borda, float opacidade = 1f)
         {
+            if (ZappyVisual.UsaJellyfishFields)
+            {
+                DesenharMolduraArredondada(area, fundo, borda, 10f, opacidade);
+                return;
+            }
             if (ZappyVisual.UsaComicClash)
             {
                 DesenharQuadroDoComicClash(area, fundo, borda, Moldura, opacidade);
@@ -410,6 +447,11 @@ namespace PistasModulares
             if (Event.current.type != EventType.Repaint)
                 return;
 
+            if (ZappyVisual.UsaJellyfishFields)
+            {
+                DesenharEmblemaDaJellyfish(area);
+                return;
+            }
             if (ZappyVisual.UsaMatchdayAtlas)
             {
                 DesenharEmblemaDoAtlas(area);
@@ -485,15 +527,18 @@ namespace PistasModulares
                 PaletaDeCores.IdentidadeDaInterface.LegendArchive => ArteDoLegendArchive.FundoDasTelas,
                 PaletaDeCores.IdentidadeDaInterface.MatchdayAtlas => ArteDoAtlas.FundoDasTelas,
                 PaletaDeCores.IdentidadeDaInterface.PlaybookClassic => ArteDoPlaybook.FundoDasTelas,
+                PaletaDeCores.IdentidadeDaInterface.JellyfishFields => ArteDaJellyfish.FundoDasTelas,
                 _ => ArteDoGreatHall.Arquitetura
             };
             if (arte != null)
-                Textura(area, arte, new Color(1f, 1f, 1f, ZappyVisual.UsaPlaybookClassic ? 1f : 0.60f));
+                Textura(area, arte, new Color(1f, 1f, 1f, ZappyVisual.UsaPlaybookClassic || ZappyVisual.UsaJellyfishFields ? 1f : 0.60f));
         }
 
         internal static void DesenharMarcaDaPaleta(Rect area, GUIStyle estilo = null)
         {
-            if (ZappyVisual.UsaMatchdayAtlas)
+            if (ZappyVisual.UsaJellyfishFields)
+                DesenharMarcaDaJellyfish(area, estilo);
+            else if (ZappyVisual.UsaMatchdayAtlas)
                 DesenharMarcaDoAtlas(area, estilo);
             else if (ZappyVisual.UsaPlaybookClassic)
                 DesenharMarcaDoPlaybook(area, estilo);
