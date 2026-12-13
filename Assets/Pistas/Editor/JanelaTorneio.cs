@@ -39,12 +39,12 @@ namespace PistasModulares
         private QuadroSalvo quadroDeAbertura;
         private string guidDoQuadroDeAbertura;
 
-        // Estado local da janela. Não é gravado na configuração enviada ao Play.
+        // Ao Play só vai a sequência já resolvida, nunca o catálogo de elementos.
         [SerializeField] private bool preverSpecialStages;
         [SerializeField] private bool preverSecondChance;
         [SerializeField] private CatalogoDeElementos catalogoDeElementos;
         private int? sementeDaPrevia;
-        private bool PreviaComEventos => preverSpecialStages || preverSecondChance;
+        private bool ComEventos => preverSpecialStages || preverSecondChance;
 
         private static string ChaveDoQuadroDeAbertura => "Pistas.QuadroDeAbertura." + Application.dataPath;
         private string GuidDoWallpaper => wallpaper == null
@@ -205,8 +205,9 @@ namespace PistasModulares
                     aviso = null;
                 }
 
-                quadroEspecial = (QuadroEspecial)EditorGUILayout.ObjectField("Quadro especial", quadroEspecial,
-                    typeof(QuadroEspecial), false);
+                using (new EditorGUI.DisabledScope(ComEventos))
+                    quadroEspecial = (QuadroEspecial)EditorGUILayout.ObjectField("Quadro especial", quadroEspecial,
+                        typeof(QuadroEspecial), false);
 
                 apresentacao.finalAleatorio = EditorGUILayout.Toggle(new GUIContent("Final aleatório",
                     "Sorteia uma das três animações ao revelar a campeã."), apresentacao.finalAleatorio);
@@ -309,11 +310,12 @@ namespace PistasModulares
                 permitirReuso = EditorGUILayout.Toggle("Permitir repetir quadros", permitirReuso);
                 usarSoPacote = EditorGUILayout.Toggle("Usar só o pacote de 20", usarSoPacote);
                 int rodadas = (quantidade + eliminacoes - 2) / eliminacoes;
-                EditorGUILayout.LabelField(PreviaComEventos ? "Rodadas de referência (Classic)" : "Rodadas previstas", rodadas.ToString());
+                EditorGUILayout.LabelField(ComEventos ? "Rodadas de referência (Classic)" : "Rodadas previstas", rodadas.ToString());
                 if (quadroEspecial != null)
-                    etapaDoQuadroEspecial = EditorGUILayout.IntSlider("Etapa do quadro especial", etapaDoQuadroEspecial, 1, rodadas);
+                    using (new EditorGUI.DisabledScope(ComEventos))
+                        etapaDoQuadroEspecial = EditorGUILayout.IntSlider("Etapa do quadro especial", etapaDoQuadroEspecial, 1, rodadas);
                 bool limparAbertura = false;
-                using (new EditorGUI.DisabledScope(!PreviaComEventos && quadroEspecial != null && etapaDoQuadroEspecial == 1))
+                using (new EditorGUI.DisabledScope(!ComEventos && quadroEspecial != null && etapaDoQuadroEspecial == 1))
                 {
                     var aberturaEscolhida = (QuadroSalvo)EditorGUILayout.ObjectField("Quadro de abertura", quadroDeAbertura,
                         typeof(QuadroSalvo), false);
@@ -345,7 +347,7 @@ namespace PistasModulares
                 if (paleta != paletaAnterior)
                     JanelaPaletas.AtualizarOficina();
                 DesenharPlanejador();
-                using (new EditorGUI.DisabledScope(PreviaComEventos))
+                using (new EditorGUI.DisabledScope(preverSpecialStages))
                 {
                     if (GUILayout.Button("Iniciar torneio"))
                         Iniciar(escolherMusica: true);
@@ -442,23 +444,27 @@ namespace PistasModulares
         private void DesenharPlanejador()
         {
             using var painel = new EditorGUILayout.VerticalScope(EditorStyles.helpBox);
-            EditorGUILayout.LabelField("Planejador de eventos  ·  Somente prévia", EditorStyles.boldLabel);
-            preverSpecialStages = EditorGUILayout.Toggle("Special Stages", preverSpecialStages);
+            EditorGUILayout.LabelField("Planejador de eventos", EditorStyles.boldLabel);
+            EditorGUI.BeginChangeCheck();
+            preverSpecialStages = EditorGUILayout.Toggle("Special Stages (prévia)", preverSpecialStages);
             preverSecondChance = EditorGUILayout.Toggle("Second Chance", preverSecondChance);
+            if (EditorGUI.EndChangeCheck())
+                aviso = null;
             if (preverSpecialStages)
             {
                 catalogoDeElementos = (CatalogoDeElementos)EditorGUILayout.ObjectField(new GUIContent("Elementos (opcional)",
                     "Sem catálogo, simula os seis elementos. Para cadastrar cenas, use Create > Pistas > Catálogo de elementos (prévia)."),
                     catalogoDeElementos, typeof(CatalogoDeElementos), false);
             }
-            if (PreviaComEventos)
-            {
-                EditorGUILayout.HelpBox("Simulação sem Play nem gravação. Desligue as duas opções para iniciar o Classic." +
-                    (quadroEspecial != null ? $" O quadro manual {quadroEspecial.name} fica reservado ao Classic." : ""),
-                    MessageType.Info);
-            }
-            else if (!usarSementeManual)
-                EditorGUILayout.HelpBox("O Classic sorteia outra semente ao iniciar. Para repetir a prévia, use a semente manual.", MessageType.Info);
+            string nota = preverSpecialStages
+                ? "Special Stages só podem ser simulados. Desligue essa opção para iniciar o torneio."
+                : preverSecondChance ? "Second Chance ativa. O plano é gerado ao iniciar. A prévia é opcional." : "";
+            if (ComEventos && quadroEspecial != null)
+                nota += $" O quadro manual {quadroEspecial.name} fica reservado ao Classic.";
+            if (!usarSementeManual && !preverSpecialStages)
+                nota += " Cada início sorteia uma nova semente. Para repetir a prévia, use a semente manual.";
+            if (nota.Length > 0)
+                EditorGUILayout.HelpBox(nota.Trim(), MessageType.Info);
 
             using (new EditorGUILayout.HorizontalScope())
             {
@@ -475,11 +481,12 @@ namespace PistasModulares
         private void MostrarPrevia(int valor)
         {
             sementeDaPrevia = valor;
-            JanelaPreviaDoTorneio.Mostrar(GerarPrevia(valor));
+            JanelaPreviaDoTorneio.Mostrar(GerarPlano(valor, out _));
         }
 
-        private Planejador.Plano GerarPrevia(int valor)
+        private Planejador.Plano GerarPlano(int valor, out Torneio.Quadro[] classic)
         {
+            classic = null;
             var config = new Planejador.Opcoes
             {
                 Participantes = quantidade, Eliminacoes = eliminacoes, Semente = valor,
@@ -488,12 +495,12 @@ namespace PistasModulares
             };
             Planejador.Plano Falha(string motivo) => new Planejador.Plano(config) { Erro = motivo };
             QuadroSalvo[] registros = CarregarQuadros();
-            if (!PreviaComEventos)
+            if (!ComEventos)
             {
                 string anterior = aviso;
                 try
                 {
-                    Torneio.Quadro[] classic = Planejar(registros, valor);
+                    classic = Planejar(registros, valor);
                     if (classic == null)
                         return Falha(aviso);
                     var plano = Planejador.DescreverClassic(config, classic.Select(q =>
@@ -546,11 +553,46 @@ namespace PistasModulares
                 : Array.Empty<QuadroSalvo>();
         }
 
+        private Torneio.Quadro[] PrepararExecucao(int valor)
+        {
+            Planejador.Plano plano = GerarPlano(valor, out Torneio.Quadro[] classic);
+            if (!plano.Valido)
+            {
+                aviso = plano.Erro;
+                return null;
+            }
+            if (plano.Config.Especiais || plano.Etapas.Any(e => e.Tipo == Planejador.Tipo.SpecialStage || e.Quadro.Especial))
+            {
+                aviso = "Special Stages estão disponíveis somente na prévia.";
+                return null;
+            }
+
+            // O Classic já traz os dados do quadro manual. Nos demais casos, use a
+            // cena normal escolhida pelo planejador, inclusive na repescagem.
+            var sequencia = classic ?? new Torneio.Quadro[plano.Etapas.Count];
+            for (int i = 0; i < sequencia.Length; i++)
+            {
+                Planejador.Etapa e = plano.Etapas[i];
+                Torneio.Quadro q = sequencia[i] ??= new Torneio.Quadro { nome = e.Quadro.Nome, caminho = e.Quadro.Caminho };
+                q.numero = e.Numero;
+                q.secondChance = e.Tipo == Planejador.Tipo.SecondChance;
+                q.largada = e.Largada;
+                q.vagas = e.Vagas;
+                q.ativosApos = e.Ativos;
+            }
+            aviso = Torneio.ErroDoPlano(sequencia, quantidade, eliminacoes);
+            if (aviso != null)
+                return null;
+            if (plano.Observacao != null && preverSecondChance)
+                Debug.LogWarning(plano.Observacao);
+            return sequencia;
+        }
+
         private void Iniciar(bool escolherMusica)
         {
-            if (PreviaComEventos)
+            if (preverSpecialStages)
             {
-                aviso = "A prévia de eventos não pode iniciar corridas. Desligue as duas opções para jogar o Classic.";
+                aviso = "Desligue Special Stages para iniciar Classic ou Classic + Second Chance.";
                 return;
             }
             aviso = null;
@@ -583,8 +625,6 @@ namespace PistasModulares
                     .Select(i => i < nomesInformados.Length ? nomesInformados[i] : $"{nomePadrao} {i + 1:00}").ToArray();
             }
 
-            QuadroSalvo[] registros = CarregarQuadros();
-
             int sementeDoTorneio = semente;
             if (!usarSementeManual)
             {
@@ -594,7 +634,7 @@ namespace PistasModulares
                 } while (sementeDoTorneio == ultimaSementeSorteada);
             }
 
-            Torneio.Quadro[] quadros = Planejar(registros, sementeDoTorneio);
+            Torneio.Quadro[] quadros = PrepararExecucao(sementeDoTorneio);
             if (quadros == null || !EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo())
                 return;
 
@@ -663,6 +703,13 @@ namespace PistasModulares
             if (!usarSementeManual)
                 ultimaSementeSorteada = sementeDoTorneio;
             SalvarPreferencias();
+            if (preverSecondChance)
+            {
+                string[] chances = quadros.Where(q => q.secondChance)
+                    .Select(q => $"STAGE {q.numero} · {q.nome} · {q.largada} na largada · {q.vagas} vaga(s)").ToArray();
+                string resumo = chances.Length == 0 ? "Nenhuma repescagem nesta faixa ou sorteio." : string.Join("\n", chances);
+                Debug.Log($"[Second Chance] Semente {sementeDoTorneio} · {quadros.Length} etapas\n{resumo}");
+            }
             SessionState.SetString(Chave, JsonUtility.ToJson(config));
             EditorApplication.isPlaying = true;
         }
@@ -801,11 +848,11 @@ namespace PistasModulares
 
         private static void AoMudarModo(PlayModeStateChange estado)
         {
-            if (estado == PlayModeStateChange.ExitingPlayMode)
-                GravacaoDoTorneio.Encerrar();
-            if (estado == PlayModeStateChange.EnteredEditMode)
+            if (estado == PlayModeStateChange.ExitingPlayMode || estado == PlayModeStateChange.EnteredEditMode)
             {
                 SessionState.EraseString(Chave);
+                if (estado == PlayModeStateChange.ExitingPlayMode)
+                    GravacaoDoTorneio.Encerrar();
                 return;
             }
             if (estado != PlayModeStateChange.EnteredPlayMode)
@@ -820,6 +867,14 @@ namespace PistasModulares
             SessionState.EraseString(Chave);
 
             Configuracao config = JsonUtility.FromJson<Configuracao>(json);
+            string erro = config == null ? "Configuração do torneio ausente." :
+                Torneio.ErroDoPlano(config.quadros, config.quantidade, config.eliminacoes);
+            if (erro != null)
+            {
+                Debug.LogError(erro);
+                EditorApplication.isPlaying = false;
+                return;
+            }
             TemaDeBolinhas temaDoTorneio = null;
             if (!string.IsNullOrEmpty(config.guidDoTema))
             {

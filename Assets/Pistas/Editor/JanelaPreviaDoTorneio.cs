@@ -77,7 +77,9 @@ namespace PistasModulares
                 EditorGUILayout.HelpBox(plano.Observacao, MessageType.Info);
             if (c.Especiais || c.Repescagens)
             {
-                string nota = "Apenas simulação. Nenhum evento pode ser executado.";
+                string nota = c.Especiais
+                    ? "Special Stages ativos. Este plano é somente uma simulação."
+                    : "Second Chance disponível no torneio. Para reproduzir esta sequência, use a mesma semente manual e os mesmos ajustes.";
                 if (plano.Especiais > 0)
                     nota += " Elementos sem quadro exclusivo aparecem como simulação.";
                 if ((c.Especiais && plano.Especiais == 0) || (c.Repescagens && plano.Repescagens == 0))

@@ -71,6 +71,13 @@ namespace PistasModulares
             public string nome;
             public string caminho;
             public EnchimentoDaPista agua;
+            public int numero;
+            public bool secondChance;
+            public int largada;
+            public int vagas;
+            public int ativosApos;
+
+            internal Quadro Copiar() => (Quadro)MemberwiseClone();
         }
 
         public enum EstiloDaEntrada
@@ -368,6 +375,7 @@ namespace PistasModulares
         private GUIStyle nomeNoGrupo;
         private GUIStyle colocacaoNoGrupo;
         private GUIStyle etapaNoCanto;
+        private GUIStyle rotuloDaRepescagem;
         private GUIStyle classificadasNoCanto;
         private GUIStyle rotuloDaVitoria;
         private GUIStyle colocacaoDaVencedora;
@@ -387,6 +395,12 @@ namespace PistasModulares
             if (sombraDoZoomDaEliminacao != null)
                 Destroy(sombraDoZoomDaEliminacao);
             EmExecucao = false;
+            ranking.Clear();
+            participantes?.Clear();
+            quadro = null;
+            pista = null;
+            destaque = null;
+            grupoEmDestaque = null;
             audioDoTorneio?.Encerrar();
             paletaNaPista?.Descartar();
             retratosDasEliminadas?.Dispose();
@@ -436,6 +450,14 @@ namespace PistasModulares
             Func<string, AsyncOperation> abrir, Apresentacao opcoes)
         {
             apresentacao = opcoes ?? new Apresentacao();
+            quadros = CopiarSequencia(quadros, inscritas.Count, eliminacoes);
+            mensagem = ErroDoPlano(quadros, inscritas.Count, eliminacoes);
+            if (mensagem != null)
+            {
+                quadro = quadros.FirstOrDefault() ?? new Quadro();
+                Debug.LogError(mensagem);
+                return;
+            }
             coroaEscolhida = CarregarCoroa(apresentacao.coroa);
             ZappyVisual.DefinirPaleta(apresentacao.paleta);
             if (apresentacao.paleta != null)
@@ -539,6 +561,7 @@ namespace PistasModulares
             Func<string, AsyncOperation> abrir)
         {
             var sorteioDeLargada = new System.Random(semente);
+            int totalOriginal = participantes.Count;
             float tempoDaAbertura = apresentacao.segundosDaAbertura;
             bool mostrarAbertura = tempoDaAbertura > 0f && !float.IsInfinity(tempoDaAbertura);
             abertura = mostrarAbertura;
@@ -555,7 +578,13 @@ namespace PistasModulares
                 pista = null;
                 aguaDaEtapa = null;
                 quadro = quadros[i];
-                etapa = i + 1;
+                etapa = quadro.numero;
+                int ativosAntes = quadro.secondChance ? totalOriginal - quadro.largada : quadro.largada;
+                if (!ElencoConfere(totalOriginal, ativosAntes))
+                {
+                    InformarDivergencia();
+                    yield break;
+                }
                 AsyncOperation carga = null;
                 try
                 {
@@ -600,16 +629,19 @@ namespace PistasModulares
                         yield break;
                 }
 
-                for (int j = participantes.Count - 1; j > 0; j--)
-                {
-                    int outro = sorteioDeLargada.Next(j + 1);
-                    (participantes[j], participantes[outro]) = (participantes[outro], participantes[j]);
-                }
+                List<ParticipanteDoTorneio> largada = PrepararLargada(sorteioDeLargada);
                 bool iniciarSemAbertura = etapa == 1 && !mostrarAbertura;
                 bool segurarLargada = quadro.agua.Ativo || aguardarLargada || (iniciarSemAbertura &&
                     (apresentacao.iniciarGravacao != null || apresentacao.UsaPastaDeMusicas));
-                pista.IniciarRodada(participantes, eliminacoes, unchecked(semente + i), segurarLargada,
+                // A pista recebe quantas ficam sem vaga. Na Second Chance elas já estão fora.
+                int semVaga = quadro.secondChance ? quadro.largada - quadro.vagas : eliminacoes;
+                pista.IniciarRodada(largada, semVaga, unchecked(semente + i), segurarLargada,
                     () => apresentacao.PrepararCameraDaPista(cameraDaPista, cena));
+                if (pista.Vagas != quadro.vagas)
+                {
+                    InformarDivergencia();
+                    yield break;
+                }
                 mostrarQuadro = true;
                 if (iniciarSemAbertura)
                 {
@@ -645,13 +677,36 @@ namespace PistasModulares
                 }
 
                 List<ParticipanteDoTorneio> avancaram = pista.Classificados.ToList();
-                var continuam = new HashSet<ParticipanteDoTorneio>(avancaram);
-                var eliminadas = participantes.Where(p => !continuam.Contains(p));
-                Colocacao[] posicoes = OrdenarEliminadas(eliminadas, pista, avancaram.Count + 1);
-                yield return ApresentarEliminacao(posicoes);
-                participantes = avancaram;
+                if (!ChegadasConferem(quadro, largada, avancaram))
+                {
+                    InformarDivergencia();
+                    yield break;
+                }
+                if (quadro.secondChance)
+                {
+                    Reintegrar(avancaram, totalOriginal);
+                    // Exibe brevemente as vagas preenchidas e a esteira já corrigida.
+                    yield return EsperarTempoDeVideo(0.75f);
+                }
+                else
+                {
+                    var continuam = new HashSet<ParticipanteDoTorneio>(avancaram);
+                    var eliminadas = participantes.Where(p => !continuam.Contains(p));
+                    Colocacao[] posicoes = OrdenarEliminadas(eliminadas, pista, avancaram.Count + 1);
+                    yield return ApresentarEliminacao(posicoes, avancaram);
+                }
+                if (!ElencoConfere(totalOriginal, quadro.ativosApos))
+                {
+                    InformarDivergencia();
+                    yield break;
+                }
             }
 
+            if (quadro.secondChance || participantes.Count != 1 || etapa != totalEtapas)
+            {
+                InformarDivergencia();
+                yield break;
+            }
             yield return ApresentarVitoria(participantes[0], semente);
         }
 
@@ -742,7 +797,7 @@ namespace PistasModulares
             .Select((participante, indice) => new Colocacao { participante = participante, lugar = primeiroLugar + indice })
             .ToArray();
 
-        private IEnumerator ApresentarEliminacao(Colocacao[] posicoes)
+        private IEnumerator ApresentarEliminacao(Colocacao[] posicoes, List<ParticipanteDoTorneio> avancaram)
         {
             if (posicoes.Length == 0)
                 yield break;
@@ -779,6 +834,7 @@ namespace PistasModulares
             inicioDoRetratoDaEliminada = null;
             for (int i = posicoes.Length - 1; i >= 0; i--)
                 ranking.Add(posicoes[i]);
+            participantes = avancaram;
             entradasNaEsteira = posicoes.Length;
             inicioDaEntradaNoRanking = Time.unscaledTime;
             Coroutine retomada = pausarTrilha ? StartCoroutine(audioDoTorneio.RetomarTrilha()) : null;
@@ -1092,7 +1148,7 @@ namespace PistasModulares
                 }
                 if (pista != null)
                 {
-                    string rotuloDaClassificacao = textosEmIngles ? "qualified" : "classificadas";
+                    string rotuloDaClassificacao = quadro.secondChance ? "QUALIFIED" : textosEmIngles ? "qualified" : "classificadas";
                     var areaDaClassificacao = new Rect(largura - 246f, 10f, 230f, 30f);
                     if (ZappyVisual.UsaInterfaceComMoldura)
                         InterfaceComMoldura.DesenharClassificacao(areaDaClassificacao, pista.Classificadas, pista.Vagas);
@@ -1103,6 +1159,13 @@ namespace PistasModulares
                         ZappyVisual.DrawPanel(areaDaClassificacao, ZappyVisual.Blue, 0.6f);
                         GUI.Label(areaDaClassificacao,
                             $"{pista.Classificadas}/{pista.Vagas} {rotuloDaClassificacao}", classificadasNoCanto);
+                    }
+                    if (quadro.secondChance)
+                    {
+                        var faixa = new Rect(areaDaClassificacao.xMax - 151f, 63f, 151f, 20f);
+                        Fundo(faixa, new Color(0f, 0f, 0f, 0.75f));
+                        rotuloDaRepescagem ??= Estilo(null, 13, Color.white);
+                        GUI.Label(faixa, "SECOND CHANCE", rotuloDaRepescagem);
                     }
                 }
                 DesenharNumeros(escala, altura);
