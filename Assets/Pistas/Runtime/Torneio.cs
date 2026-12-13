@@ -73,6 +73,8 @@ namespace PistasModulares
             public EnchimentoDaPista agua;
             public int numero;
             public bool secondChance;
+            public string elemento;
+            public bool Especial => !string.IsNullOrEmpty(elemento);
             public int largada;
             public int vagas;
             public int ativosApos;
@@ -375,7 +377,7 @@ namespace PistasModulares
         private GUIStyle nomeNoGrupo;
         private GUIStyle colocacaoNoGrupo;
         private GUIStyle etapaNoCanto;
-        private GUIStyle rotuloDaRepescagem;
+        private GUIStyle rotuloDoEvento;
         private GUIStyle classificadasNoCanto;
         private GUIStyle rotuloDaVitoria;
         private GUIStyle colocacaoDaVencedora;
@@ -633,8 +635,8 @@ namespace PistasModulares
                 bool iniciarSemAbertura = etapa == 1 && !mostrarAbertura;
                 bool segurarLargada = quadro.agua.Ativo || aguardarLargada || (iniciarSemAbertura &&
                     (apresentacao.iniciarGravacao != null || apresentacao.UsaPastaDeMusicas));
-                // A pista recebe quantas ficam sem vaga. Na Second Chance elas já estão fora.
-                int semVaga = quadro.secondChance ? quadro.largada - quadro.vagas : eliminacoes;
+                // O plano já foi validado. No Special são 2 cortes. Na repescagem as demais já estão fora.
+                int semVaga = quadro.secondChance || quadro.Especial ? quadro.largada - quadro.vagas : eliminacoes;
                 pista.IniciarRodada(largada, semVaga, unchecked(semente + i), segurarLargada,
                     () => apresentacao.PrepararCameraDaPista(cameraDaPista, cena));
                 if (pista.Vagas != quadro.vagas)
@@ -702,7 +704,7 @@ namespace PistasModulares
                 }
             }
 
-            if (quadro.secondChance || participantes.Count != 1 || etapa != totalEtapas)
+            if (quadro.secondChance || quadro.Especial || participantes.Count != 1 || etapa != totalEtapas)
             {
                 InformarDivergencia();
                 yield break;
@@ -1148,7 +1150,7 @@ namespace PistasModulares
                 }
                 if (pista != null)
                 {
-                    string rotuloDaClassificacao = quadro.secondChance ? "QUALIFIED" : textosEmIngles ? "qualified" : "classificadas";
+                    string rotuloDaClassificacao = quadro.secondChance || quadro.Especial ? "QUALIFIED" : textosEmIngles ? "qualified" : "classificadas";
                     var areaDaClassificacao = new Rect(largura - 246f, 10f, 230f, 30f);
                     if (ZappyVisual.UsaInterfaceComMoldura)
                         InterfaceComMoldura.DesenharClassificacao(areaDaClassificacao, pista.Classificadas, pista.Vagas);
@@ -1160,12 +1162,16 @@ namespace PistasModulares
                         GUI.Label(areaDaClassificacao,
                             $"{pista.Classificadas}/{pista.Vagas} {rotuloDaClassificacao}", classificadasNoCanto);
                     }
-                    if (quadro.secondChance)
+                    if (quadro.secondChance || quadro.Especial)
                     {
-                        var faixa = new Rect(areaDaClassificacao.xMax - 151f, 63f, 151f, 20f);
+                        float larguraDoEvento = quadro.Especial ? areaDaClassificacao.width : 151f;
+                        var faixa = new Rect(areaDaClassificacao.xMax - larguraDoEvento, 63f,
+                            larguraDoEvento, quadro.Especial ? 36f : 20f);
                         Fundo(faixa, new Color(0f, 0f, 0f, 0.75f));
-                        rotuloDaRepescagem ??= Estilo(null, 13, Color.white);
-                        GUI.Label(faixa, "SECOND CHANCE", rotuloDaRepescagem);
+                        rotuloDoEvento ??= Estilo(null, 13, Color.white);
+                        GUI.Label(faixa, quadro.Especial
+                            ? $"SPECIAL STAGE — {quadro.elemento}\nDOUBLE ELIMINATION"
+                            : "SECOND CHANCE", rotuloDoEvento);
                     }
                 }
                 DesenharNumeros(escala, altura);

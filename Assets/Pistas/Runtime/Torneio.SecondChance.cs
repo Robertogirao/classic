@@ -17,6 +17,11 @@ namespace PistasModulares
             int chances = sequencia.Count(q => q != null && q.secondChance);
             if (chances > 2)
                 return "O plano contém mais de duas repescagens.";
+            int especiais = sequencia.Count(q => q != null && q.Especial);
+            if (especiais > 3)
+                return "O plano contém mais de três Special Stages.";
+            bool alternar = especiais > 0 && chances > 0;
+            bool proximoEspecial = true;
 
             int ativos = total, realizadas = 0;
             for (int i = 0; i < sequencia.Length; i++)
@@ -25,9 +30,36 @@ namespace PistasModulares
                 if (q == null || q.numero != i + 1 || string.IsNullOrWhiteSpace(q.caminho) || ativos < 2)
                     return $"STAGE {i + 1} — quadro ausente ou sequência inválida.";
 
+                if (alternar && (q.Especial || q.secondChance))
+                {
+                    if (q.Especial != proximoEspecial)
+                        return $"STAGE {q.numero} — os eventos devem alternar começando pelo Special Stage.";
+                    proximoEspecial = !proximoEspecial;
+                }
+
                 int largada = ativos;
                 int vagas = Math.Max(1, ativos - corte);
-                if (q.secondChance)
+                if (q.Especial)
+                {
+                    if (q.secondChance || q.agua.Ativo || i == sequencia.Length - 1 ||
+                        !(q.elemento is "FIRE" or "WATER" or "ICE" or "LIGHTNING" or "NATURE" or "EARTH"))
+                        return $"STAGE {q.numero} — Special Stage inválido. A final deve ser Classic.";
+                    // A mesma cena não pode aparecer sob outro tipo, nem o mesmo elemento trocar de cena.
+                    foreach (Quadro outro in sequencia)
+                    {
+                        if (outro == null)
+                            continue;
+                        bool mesmaCena = string.Equals(outro.caminho, q.caminho, StringComparison.OrdinalIgnoreCase);
+                        bool mesmoElemento = outro.elemento == q.elemento;
+                        if (mesmaCena != mesmoElemento)
+                            return $"STAGE {q.numero} — o elemento deve ter uma única cena exclusiva.";
+                    }
+                    vagas = ativos - 2 * corte;
+                    if (vagas < 2)
+                        return $"STAGE {q.numero} — o corte de {2 * corte} exige pelo menos {2 * corte + 2} ativos.";
+                    ativos = vagas;
+                }
+                else if (q.secondChance)
                 {
                     largada = total - ativos;
                     int minimo = chances == 1 ? 40 : realizadas == 0 ? 30 : 60;
@@ -52,7 +84,7 @@ namespace PistasModulares
         // O Editor sempre fornece a sequência completa, já validada e numerada.
         private static Quadro[] CopiarSequencia(Quadro[] origem, int total, int corte)
         {
-            bool classicAntigo = origem.All(q => q != null && !q.secondChance && q.numero == 0 &&
+            bool classicAntigo = origem.All(q => q != null && !q.secondChance && !q.Especial && q.numero == 0 &&
                 q.largada == 0 && q.vagas == 0 && q.ativosApos == 0);
             var copia = new Quadro[origem.Length];
             int ativos = total;

@@ -45,7 +45,8 @@ namespace PistasModulares
             var c = plano.Config;
             using (new EditorGUILayout.HorizontalScope(EditorStyles.toolbar))
             {
-                GUILayout.Label($"PRÉVIA   /   Semente {c.Semente}", EditorStyles.boldLabel);
+                string origem = c.Simulacao ? "SIMULAÇÃO" : "PRÉVIA";
+                GUILayout.Label($"{origem}   /   Semente {c.Semente}", EditorStyles.boldLabel);
                 GUILayout.FlexibleSpace();
                 if (GUILayout.Button("Copiar semente", EditorStyles.toolbarButton))
                     GUIUtility.systemCopyBuffer = c.Semente.ToString();
@@ -75,13 +76,14 @@ namespace PistasModulares
             }
             if (!string.IsNullOrEmpty(plano.Observacao))
                 EditorGUILayout.HelpBox(plano.Observacao, MessageType.Info);
-            if (c.Especiais || c.Repescagens)
+            if (c.Simulacao)
+                EditorGUILayout.HelpBox("Simulação lógica com elementos em desenvolvimento. Este plano não vai para o Play. " +
+                    "Use Gerar prévia para ver o plano executável.", MessageType.Warning);
+            else if (c.Especiais || c.Repescagens)
             {
-                string nota = c.Especiais
-                    ? "Special Stages ativos. Este plano é somente uma simulação."
-                    : "Second Chance disponível no torneio. Para reproduzir esta sequência, use a mesma semente manual e os mesmos ajustes.";
+                string nota = "Para reproduzir esta sequência, use a mesma semente manual, os mesmos ajustes e bibliotecas.";
                 if (plano.Especiais > 0)
-                    nota += " Elementos sem quadro exclusivo aparecem como simulação.";
+                    nota += " Cada Special Stage elimina o dobro e deixa pelo menos dois ativos. Um elemento único pode se repetir.";
                 if ((c.Especiais && plano.Especiais == 0) || (c.Repescagens && plano.Repescagens == 0))
                     nota += " A tabela permite zero eventos do tipo indicado nesta faixa do Classic.";
                 EditorGUILayout.HelpBox(nota, MessageType.Info);
@@ -161,7 +163,8 @@ namespace PistasModulares
         private string CopiarTabela()
         {
             var tabela = new StringBuilder();
-            tabela.AppendLine($"Prévia\tSemente\t{plano.Config.Semente}\tBase Classic\t{plano.Config.BaseClassic}");
+            string origem = plano.Config.Simulacao ? "Simulação sem execução" : "Prévia";
+            tabela.AppendLine($"{origem}\tSemente\t{plano.Config.Semente}\tBase Classic\t{plano.Config.BaseClassic}");
             tabela.AppendLine($"STAGES\t{plano.Etapas.Count}\tSpecial Stages\t{plano.Especiais}\tSecond Chance\t{plano.Repescagens}");
             tabela.AppendLine(string.Join("\t", Titulos));
             foreach (Etapa e in plano.Etapas)

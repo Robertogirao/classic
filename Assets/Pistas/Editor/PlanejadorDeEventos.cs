@@ -4,7 +4,7 @@ using System.Linq;
 
 namespace PistasModulares
 {
-    // Somente dados da prévia. Nenhuma cena é aberta e nenhuma identidade entra no ranking.
+    // Dados comuns à prévia e à execução. As identidades só são definidas pelas chegadas.
     internal static class PlanejadorDeEventos
     {
         internal enum Tipo { Classic, SpecialStage, SecondChance }
@@ -12,7 +12,7 @@ namespace PistasModulares
         internal sealed class Opcoes
         {
             internal int Participantes, Eliminacoes, Semente;
-            internal bool Especiais, Repescagens, Repetir, SoPacote;
+            internal bool Especiais, Repescagens, Repetir, SoPacote, Simulacao;
             internal string Abertura;
             internal int BaseClassic => (Participantes + Eliminacoes - 2) / Eliminacoes;
         }
@@ -100,6 +100,8 @@ namespace PistasModulares
 
             Quadro[] quadros = biblioteca.OrderBy(q => q.Elemento, StringComparer.Ordinal)
                 .ThenBy(q => q.Caminho, StringComparer.Ordinal).ToArray();
+            if (!config.Simulacao && quadros.Any(q => q.Especial && string.IsNullOrWhiteSpace(q.Caminho)))
+                return Falha("O catálogo executável contém um elemento de simulação sem cena.");
             if (!string.IsNullOrEmpty(config.Abertura))
             {
                 Quadro inicio = quadros.FirstOrDefault(q => !q.Especial && q.Caminho == config.Abertura);
@@ -129,7 +131,7 @@ namespace PistasModulares
                 {
                     Plano plano = busca.Plano;
                     if (motivos.Count > 0)
-                        plano.Observacao = "Combinações descartadas antes de fechar a prévia (especiais + repescagens) — " +
+                        plano.Observacao = "Combinações descartadas antes de fechar o plano (especiais + repescagens) — " +
                             string.Join("\n", motivos);
                     return plano;
                 }
@@ -156,6 +158,7 @@ namespace PistasModulares
             private readonly Quadro[] quadros;
             private readonly Random sorteio;
             private readonly int abertura;
+            private readonly int elementosDisponiveis;
             private readonly List<int[]> candidatos = new List<int[]>();
             private readonly Dictionary<(Tipo, int, bool, bool), int[]> cache = new Dictionary<(Tipo, int, bool, bool), int[]>();
             private readonly int[] dono, visitado;
@@ -169,6 +172,7 @@ namespace PistasModulares
                 this.config = config;
                 this.quadros = quadros;
                 this.sorteio = sorteio;
+                elementosDisponiveis = quadros.Count(q => q.Especial);
                 Plano = new Plano(config) { Especiais = especiais, Repescagens = repescagens };
                 abertura = string.IsNullOrEmpty(config.Abertura) ? -1 :
                     Array.FindIndex(quadros, q => !q.Especial && q.Caminho == config.Abertura);
@@ -176,9 +180,18 @@ namespace PistasModulares
                 visitado = new int[quadros.Length];
             }
 
+            // A exceção do único elemento nunca libera a repetição de um quadro normal.
+            private bool PodeRepetir(Tipo tipo) =>
+                config.Repetir || (tipo == Tipo.SpecialStage && elementosDisponiveis == 1);
+
             internal bool Tentar()
             {
                 int n = config.Participantes, k = config.Eliminacoes;
+                if (Plano.Especiais > 0 && elementosDisponiveis == 0)
+                    return Falhar("Faltam elementos disponíveis com cena exclusiva para Special Stage.");
+                if (!PodeRepetir(Tipo.SpecialStage) && Plano.Especiais > elementosDisponiveis)
+                    return Falhar($"São necessários {Plano.Especiais} elementos distintos. " +
+                        $"Há {elementosDisponiveis} disponíveis e a repetição está desligada.");
                 if (!config.Repetir)
                 {
                     // Limite inferior antes de buscar posições. Cada Special substitui dois
@@ -197,8 +210,8 @@ namespace PistasModulares
                     return false;
 
                 // Com reuso, maximize as cenas diferentes antes de preencher as sobras.
-                if (config.Repetir)
-                    for (int i = 0; i < candidatos.Count; i++)
+                for (int i = 0; i < candidatos.Count; i++)
+                    if (PodeRepetir(Plano.Etapas[i].Tipo))
                         Atribuir(i, ++visita);
                 var escolha = Enumerable.Repeat(-1, candidatos.Count).ToArray();
                 for (int q = 0; q < dono.Length; q++)
@@ -208,7 +221,7 @@ namespace PistasModulares
                 {
                     if (escolha[i] < 0)
                     {
-                        if (!config.Repetir)
+                        if (!PodeRepetir(Plano.Etapas[i].Tipo))
                             return Falhar($"STAGE {i + 1} — não foi possível reservar um quadro sem repetição.");
                         int anterior = i == 0 ? -1 : escolha[i - 1];
                         int proximo = i + 1 == escolha.Length ? -1 : escolha[i + 1];
@@ -255,6 +268,18 @@ namespace PistasModulares
                         : $"Second Chance {repescagens + 1} precisa de pelo menos 2 eliminados e de {min}–{max}% " +
                           $"dos {n} originais fora. Nenhum intervalo restante atende à janela.");
 
+                if (especial)
+                {
+                    intervalos.RemoveAll(i => !quadros.Any(q => q.Especial && q.Aceita(ativos - i * k)));
+                    if (intervalos.Count == 0)
+                    {
+                        string limites = string.Join(", ", quadros.Where(q => q.Especial)
+                            .Select(q => $"{q.Elemento} ({q.Minimo}–{q.Maximo})"));
+                        return Falhar($"Special Stage {especiais + 1} — nenhuma largada possível com " +
+                            $"corte de {2 * k} e dois ou mais sobreviventes atende aos limites de {limites}.");
+                    }
+                }
+
                 Misturar(intervalos, sorteio);
                 int inicio = Plano.Etapas.Count;
                 foreach (int intervalo in intervalos)
@@ -294,7 +319,7 @@ namespace PistasModulares
                         (tipo == Tipo.SpecialStage ? "elemento" : "quadro normal") +
                         $" compatível com {etapa.Largada} bolinhas. Verifique os limites, a categoria e os filtros.");
                 candidatos.Add(opcoes);
-                if (!config.Repetir && !Atribuir(i, ++visita))
+                if (!PodeRepetir(tipo) && !Atribuir(i, ++visita))
                     return Falhar($"STAGE {i + 1} · {etapa.NomeDoTipo} — não há quadros distintos suficientes " +
                         $"para atender às largadas até aqui ({etapa.Largada} nesta etapa). Repetição desligada.");
                 Plano.Etapas.Add(etapa);
