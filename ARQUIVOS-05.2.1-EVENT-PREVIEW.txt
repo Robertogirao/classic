@@ -1,0 +1,39 @@
+Classic 05.2.1 — Event Preview
+
+Arquivos modificados no projeto
+
+Assets/Pistas/Editor/JanelaVisualDosEventos.cs
+Assets/Pistas/Runtime/AgendaVisual.cs
+Assets/Pistas/Runtime/ApresentadorDeEventos.Interface.cs
+Assets/Pistas/Runtime/ApresentadorDeEventos.cs
+Assets/Pistas/Runtime/PainelDeEventos.cs
+Assets/Pistas/Runtime/Torneio.cs
+
+Nenhum arquivo novo ou excluído no projeto. Todos os .meta preservados.
+
+Arquivos adicionais da entrega, fora de Assets
+
+ETAPA-05.2.1-EVENT-PREVIEW.md
+ARQUIVOS-05.2.1-EVENT-PREVIEW.txt
+Event-Preview-05.2.1.mp4
+Opacidade-Event-Preview.jpg
+Event-Preview-50.jpg
+Event-Preview-100.jpg
+
+SHA-256 dos scripts da atualização
+
+54410f9481dee218947d9703b922e6f72a755ec0a1141cf0ad6b0c121661b8e5  Assets/Pistas/Editor/JanelaVisualDosEventos.cs
+64c56b7afd0e89f8e835bc16b94749e9736b6c5038a5da5a369b8b72646f49bd  Assets/Pistas/Runtime/AgendaVisual.cs
+2ff59636cecc592b4dd4f0381f565ffed243bfc22d29f3d8c5a6831a653694c1  Assets/Pistas/Runtime/ApresentadorDeEventos.Interface.cs
+3fd9004fa8b2a17df812e2ede27ba31bc268c8c36bf5b4e69821c230160b5c0c  Assets/Pistas/Runtime/ApresentadorDeEventos.cs
+89ef56a7580913f09328d2f38300ae256fb175b854c6883a217e031121a4f537  Assets/Pistas/Runtime/PainelDeEventos.cs
+846c841e13c1a0b70e68dcfe721a6ce38dfc51081e9863a24555a88185e611c1  Assets/Pistas/Runtime/Torneio.cs
+
+SHA-256 dos scripts restaurados
+
+29f976ae152f00acd90847d7c29217c72ebc9efd5aafd36d6fd8fea038aff676  Assets/Pistas/Editor/JanelaVisualDosEventos.cs
+8a226849f58432ab2f6e2e24f7f34441ca617468904db0ce9fcb475df431f6e0  Assets/Pistas/Runtime/AgendaVisual.cs
+d73ec1b692273f3317a51edddb99ec070593921e5bb218dde3c8f87e0d5cc350  Assets/Pistas/Runtime/ApresentadorDeEventos.Interface.cs
+c48a01fc93cc965f01c2bc0169985f8f34eeacfcaa839ca026717a0c0fd2f545  Assets/Pistas/Runtime/ApresentadorDeEventos.cs
+becc893bac08e87bab26d4a8d167a0deb8d2f01dcc3382cbbbcfe9642909f6a7  Assets/Pistas/Runtime/PainelDeEventos.cs
+f63a4b509c2b6a5959888db84e9b04e920c480ede0721ec37a5ee4af7835db8e  Assets/Pistas/Runtime/Torneio.cs
