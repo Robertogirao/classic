@@ -51,12 +51,14 @@ namespace PistasModulares
         [Tooltip("Desligada mantém apenas o nível inicial. Para pista seca, deixe esse nível em zero.")]
         public bool inundar = true;
         [Range(0, 1)] public float nivelInicial;
-        [Range(0, 10), Tooltip("Segundos após a largada. A roleta não conta.")] public float atraso = .32f;
+        [Range(0, 10), Tooltip("Segundos antes de começar a encher, com as bolinhas retidas. A roleta não conta.")] public float atraso = .32f;
         [Range(.2f, 30f)] public float duracaoDaSubida = 1.7f;
         [Range(0, 1)] public float nivelMaximo = .78f;
 
         [Header("Física subaquática")]
         [Range(0, 3), Tooltip("Resistência linear por segundo.")] public float resistencia = 1.15f;
+        [Range(1f, 3f), Tooltip("Multiplica a resistência somente na descida. 1 recupera o ritmo anterior. Não afeta as bolhas nem a deriva lateral.")]
+        public float freioNaDescida = 1.7f;
         [Range(0, .75f), Tooltip("Fração de gravidade compensada com a bolinha inteiramente submersa.")]
         public float compensacaoDaGravidade = .39f;
         [Range(0, .3f), Tooltip("Empuxo progressivo adicional. A soma com a compensação fica limitada a 80%.")]
@@ -83,12 +85,16 @@ namespace PistasModulares
         [Range(4, 20), Tooltip("Sem progredir para baixo por tantos segundos, solicita o retorno normal à largada.")]
         public float retornoSemProgresso = 8f;
 
+        private float Inicio => Mathf.Clamp(atraso, 0f, 10f);
+        private float Duracao => Mathf.Clamp(duracaoDaSubida, .2f, 30f);
+        internal float NivelDaProva => inundar ? Mathf.Clamp(nivelMaximo, Mathf.Clamp01(nivelInicial), 1f)
+            : Mathf.Clamp01(nivelInicial);
+        internal float TempoDeEnchimento => NivelDaProva > Mathf.Clamp01(nivelInicial) ? Inicio + Duracao : 0f;
+
         public float Nivel(float tempo)
         {
-            float de = Mathf.Clamp01(nivelInicial);
-            if (!inundar) return de;
-            float fracao = (tempo - Mathf.Clamp(atraso, 0f, 10f)) / Mathf.Clamp(duracaoDaSubida, .2f, 30f);
-            return Mathf.SmoothStep(de, Mathf.Clamp(nivelMaximo, de, 1f), fracao);
+            if (tempo >= TempoDeEnchimento) return NivelDaProva;
+            return Mathf.SmoothStep(Mathf.Clamp01(nivelInicial), NivelDaProva, (tempo - Inicio) / Duracao);
         }
 
         internal float Atividade(float t) => 1f - Mathf.SmoothStep(0, 1, (t - Mathf.Clamp(aliviarApos, 6, 60)) / 3f);
@@ -106,13 +112,22 @@ namespace PistasModulares
             float empuxo = Mathf.Min(.80f, Mathf.Clamp(compensacaoDaGravidade, 0, .75f)
                 + Mathf.Clamp(flutuacao, 0, .3f) * imersao);
             float limite = Mathf.Clamp(velocidadeLimite, 2f, 16f);
-            float arrasto = Mathf.Clamp(resistencia, 0, 3f);
+            float baseLinear = Mathf.Clamp(resistencia, 0, 3f);
+            float arrasto = baseLinear;
             if (v.sqrMagnitude > limite * limite)
                 arrasto += (1f - limite / v.magnitude) * 12f;
             // Mesmo com regiões sobrepostas a atração nunca sustenta uma bolinha parada.
             giro.y = Mathf.Min(giro.y, Mathf.Max(0f, -g.y * (1f - empuxo) * .68f));
             giro.x = Mathf.Clamp(corrente + giro.x, -6f, 6f);
-            return (giro - g * empuxo - v * Mathf.Min(arrasto, .85f / Mathf.Max(.001f, dt))) * (imersao * atividade);
+            // Mantém o limite de amortecimento por passo inclusive em quedas muito rápidas.
+            float teto = .85f / Mathf.Max(.001f, dt);
+            Vector2 freio = v * Mathf.Min(arrasto, teto);
+            if (v.y < 0f)
+            {
+                float fator = freioNaDescida > 0f ? Mathf.Clamp(freioNaDescida, 1f, 3f) : 1.7f;
+                freio.y = v.y * Mathf.Min(arrasto + baseLinear * (fator - 1f), teto);
+            }
+            return (giro - g * empuxo - freio) * (imersao * atividade);
         }
     }
 

@@ -72,10 +72,14 @@ namespace PistasModulares
             }
         }
 
+        // Durante a espera atualiza só a superfície. A física, os emissores e as proteções
+        // passam a usar o relógio da prova apenas após a liberação das bolinhas.
+        internal void MostrarEnchimento(float tempo) => alturaDaAgua = area.height * water.Nivel(tempo);
+
         internal void SimularWater(float t)
         {
             float dt = Time.fixedDeltaTime;
-            alturaDaAgua = area.height * water.Nivel(t);
+            alturaDaAgua = area.height * water.NivelDaProva;
             float nivel = area.yMin + alturaDaAgua;
             float atividade = water.Atividade(t);
             float geral = water.correntes ? water.correnteGeral.Valor(t) : 0f;

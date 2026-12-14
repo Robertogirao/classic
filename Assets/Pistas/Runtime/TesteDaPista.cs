@@ -62,6 +62,7 @@ namespace PistasModulares
         private bool emTorneio;
         private bool corridaDeRetorno;
         private bool aguardandoLargada;
+        private bool enchendoAntesDaLargada;
         private bool temLimitesDaArena;
         private Rect limitesDaArena;
         private Rect areaDeLargada;
@@ -143,6 +144,9 @@ namespace PistasModulares
 
         private void Update()
         {
+            if (enchendoAntesDaLargada)
+                SoltarLargada();
+
             if (inicioDaAparicaoDoRenascimento is not float inicioDaAparicao || marcadorDoRenascimento == null)
                 return;
 
@@ -229,6 +233,11 @@ namespace PistasModulares
             if (!aguardandoLargada)
                 return;
 
+            // O torneio só pede a largada depois da apresentação. O Play livre usa a mesma saída.
+            enchendoAntesDaLargada = TryGetComponent(out ArenaWater ambiente) && ambiente.AguardarEnchimento();
+            if (enchendoAntesDaLargada)
+                return;
+
             inicio = Time.time;
             aguardandoLargada = false;
             Physics2D.SyncTransforms();
@@ -306,6 +315,7 @@ namespace PistasModulares
             chegaram = 0;
             tempoFinal = 0f;
             avisouSobreBloqueio = false;
+            enchendoAntesDaLargada = false;
             aguardandoLargada = true;
             inicio = Time.time;
             EstadoDaChegadaMudou?.Invoke(false);

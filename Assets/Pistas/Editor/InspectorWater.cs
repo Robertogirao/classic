@@ -11,7 +11,7 @@ namespace PistasModulares
         {
             serializedObject.Update();
             EditorGUILayout.LabelField("WATER    /    Flooded Arena", EditorStyles.boldLabel);
-            EditorGUILayout.HelpBox("A subida começa após a largada. Nível 0,5 ocupa metade da arena. Gizmos mostra o nível inicial, o máximo e as regiões de influência.", MessageType.Info);
+            EditorGUILayout.HelpBox("A água sobe antes da largada. As bolinhas esperam até o nível final. Nível 0,5 ocupa metade da arena. Freio na descida reduz a velocidade vertical na água. Use 1 para o ritmo anterior.", MessageType.Info);
             SerializedProperty ambiente = serializedObject.FindProperty("ambiente");
             SerializedProperty it = ambiente.Copy();
             var fim = it.GetEndProperty();
