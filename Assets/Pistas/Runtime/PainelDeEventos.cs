@@ -148,19 +148,31 @@ namespace PistasModulares
             estilo.fontSize = tamanho;
         }
 
-        internal void Faixa(Rect contador, AgendaVisual agenda, int etapa, float tempo)
+        private static Rect AreaDaFaixa(Rect contador, int quantidade, out float passo)
         {
-            float alpha = agenda.Opacidade(tempo) * Cores.opacidade;
-            if (alpha <= 0f) return;
             float y = contador.yMax + 4f;
             if (ZappyVisual.UsaJellyfishFields) y += 7f;
             if (ZappyVisual.UsaPlaybookClassic) y += 18f;
             if (ZappyVisual.UsaDerbyNight) y += 10f;
             if (ZappyVisual.UsaAcademySelect || ZappyVisual.UsaLegendArchive || ZappyVisual.UsaMatchdayAtlas) y += 14f;
-            float passo = (ZappyVisual.UsaJellyfishFields ? 222f : contador.width) / 5f;
-            float largura = passo * agenda.Marcos.Count;
-            float x = contador.xMax - largura;
-            var faixa = new Rect(x, y, largura, 31f);
+            passo = (ZappyVisual.UsaJellyfishFields ? 222f : contador.width) / 5f;
+            float largura = passo * quantidade;
+            return new Rect(contador.xMax - largura, y, largura, 31f);
+        }
+
+        private void DesenharSimbolo(bool repescagem, float cx, float cy, float escala, float alpha)
+        {
+            var simbolo = repescagem ? b2 : Imagem("Roleta");
+            Pintar(Centro(cx, cy, (repescagem ? 20f : 18f) * escala, (repescagem ? 16.2f : 18f) * escala),
+                simbolo, Alfa(Color.white, alpha));
+        }
+
+        internal void Faixa(Rect contador, AgendaVisual agenda, int etapa, float tempo)
+        {
+            float alpha = agenda.Opacidade(tempo) * Cores.opacidade;
+            if (alpha <= 0f) return;
+            Rect faixa = AreaDaFaixa(contador, agenda.Marcos.Count, out float passo);
+            float x = faixa.x, y = faixa.y;
             Color anterior = GUI.color;
             GUI.color = Alfa(anterior, alpha);
             try
@@ -187,14 +199,114 @@ namespace PistasModulares
                     else if (i > 0)
                         Pintar(new Rect(cx - passo / 2, y + 7f, .9f, 17f), Texture2D.whiteTexture, Alfa(Cores.moldura, .42f));
                     float a = feito ? .48f : 1f;
-                    var simbolo = e.Repescagem ? b2 : Imagem("Roleta");
-                    Pintar(Centro(cx - 10, cy, e.Repescagem ? 20 : 18, e.Repescagem ? 16.2f : 18f), simbolo, Alfa(Color.white, a));
+                    DesenharSimbolo(e.Repescagem, cx - 10, cy, 1f, a);
                     Texto(Centro(cx + 9.8f, cy, 20f, 23f), e.Etapa.ToString(), e.Etapa >= 100 ? 11 : 13,
                         Alfa(atual || proximo ? Ouro : Cores.texto, a), true);
                     if (feito) Pintar(Centro(cx - 13, y + 25, 12, 12), Imagem("Concluido"), Color.white);
                 }
             }
             finally { GUI.color = anterior; }
+        }
+
+        // A única faixa é a do HUD. A transformação temporária afeta todos os seus traços por igual.
+        internal void PreviaDaFaixa(Rect tela, Rect contador, AgendaVisual agenda, int etapa, float tempo,
+            OpcoesDaPrevia op, float segundo)
+        {
+            if (agenda.Marcos.Count == 0 || segundo <= 0f) return;
+            Rect destino = AreaDaFaixa(contador, agenda.Marcos.Count, out _);
+            float escala = Mathf.Min(op.escalaMaxima,
+                Mathf.Min(.66f * tela.width / destino.width, .19f * tela.height / destino.height));
+            float entrada = segundo / op.entrada;
+            float saida = (segundo - op.entrada - op.permanencia) / op.transicao;
+            float luz = Suave(entrada) * (1f - Suave((saida - .45f) / .55f));
+            float legendas = Suave((entrada - .24f) / .76f) * (1f - Suave(saida / .23f));
+            float mover = Suave((saida - .23f) / .72f);
+
+            Pintar(tela, Texture2D.whiteTexture, new Color(0, 0, 0, op.escurecimento * luz));
+            if (legendas > 0f)
+                LegendasDaPrevia(tela.center, destino.height * escala / 2f, agenda, legendas);
+
+            Matrix4x4 matriz = GUI.matrix;
+            Color cor = GUI.color;
+            try
+            {
+                if (mover < 1f)
+                {
+                    float k = Mathf.Lerp(escala, 1f, mover);
+                    Vector2 centro = Vector2.Lerp(tela.center, destino.center, mover);
+                    Vector2 deslocamento = centro - destino.center * k;
+                    GUI.matrix = matriz * Matrix4x4.TRS(new Vector3(deslocamento.x, deslocamento.y, 0),
+                        Quaternion.identity, new Vector3(k, k, 1));
+                }
+                GUI.color = Alfa(cor, Suave(entrada));
+                Faixa(contador, agenda, etapa, tempo);
+            }
+            finally
+            {
+                GUI.matrix = matriz;
+                GUI.color = cor;
+            }
+        }
+
+        private GUIStyle tituloDaPrevia, tipoDaPrevia, resumoDaPrevia;
+        private static GUIStyle FonteDaPrevia(Font fonte, int tamanho, TextAnchor alinhamento) =>
+            new GUIStyle(GUI.skin.label)
+            {
+                font = fonte, fontSize = tamanho, alignment = alinhamento, wordWrap = false, richText = false,
+                padding = new RectOffset(), margin = new RectOffset(), clipping = TextClipping.Clip
+            };
+
+        private static void EscreverNaPrevia(Rect r, string texto, GUIStyle estilo, Color cor, float alpha)
+        {
+            // Contorno só nas legendas, para leitura sobre retratos claros mesmo a 0% de escurecimento.
+            estilo.normal.textColor = new Color(0f, 0f, 0f, .82f * alpha);
+            GUI.Label(new Rect(r.x - .9f, r.y - .8f, r.width, r.height), texto, estilo);
+            GUI.Label(new Rect(r.x + .9f, r.y - .8f, r.width, r.height), texto, estilo);
+            GUI.Label(new Rect(r.x - .9f, r.y + 1.1f, r.width, r.height), texto, estilo);
+            GUI.Label(new Rect(r.x + .9f, r.y + 1.1f, r.width, r.height), texto, estilo);
+            estilo.normal.textColor = Alfa(cor, alpha);
+            GUI.Label(r, texto, estilo);
+        }
+
+        private void LegendasDaPrevia(Vector2 centro, float meiaAltura, AgendaVisual agenda, float alpha)
+        {
+            tituloDaPrevia ??= FonteDaPrevia(Cores.fonte, 16, TextAnchor.MiddleCenter);
+            tipoDaPrevia ??= FonteDaPrevia(Cores.fonte, 18, TextAnchor.MiddleLeft);
+            resumoDaPrevia ??= FonteDaPrevia(ZappyVisual.SecondaryFont, 15, TextAnchor.MiddleLeft);
+            Color titulo = Color.Lerp(Cores.moldura, Color.white, .54f);
+            Color destaque = Color.Lerp(Cores.proximo, Color.white, .38f);
+            Color texto = Color.Lerp(Cores.texto, Color.white, .82f);
+            EscreverNaPrevia(Centro(centro.x, centro.y - meiaAltura - 28, 400, 32), "SPECIAL EVENTS",
+                tituloDaPrevia, titulo, alpha);
+
+            const string especial = "SPECIAL STAGE", chance = "SECOND CHANCE";
+            const string corte = "Double elimination", retorno = "Eliminated marbles can return";
+            const float espacoDoIcone = 56f;
+            float Medir(string nome, string resumo) => espacoDoIcone + 4f + Mathf.Max(
+                tipoDaPrevia.CalcSize(new GUIContent(nome)).x, resumoDaPrevia.CalcSize(new GUIContent(resumo)).x);
+            float larguraEspecial = agenda.TemEspecial ? Medir(especial, corte) : 0f;
+            float larguraChance = agenda.TemRepescagem ? Medir(chance, retorno) : 0f;
+            float intervalo = agenda.TemEspecial && agenda.TemRepescagem ? 56f : 0f;
+            float largura = larguraEspecial + intervalo + larguraChance;
+            float k = Mathf.Min(1f, 864f / largura);
+            var matriz = GUI.matrix;
+            try
+            {
+                GUI.matrix = matriz * Matrix4x4.TRS(
+                    new Vector3(centro.x - largura * k * .5f, centro.y + meiaAltura + 47f, 0),
+                    Quaternion.identity, new Vector3(k, k, 1));
+                void Legenda(float x, float w, bool repescagem, string nome, string resumo)
+                {
+                    DesenharSimbolo(repescagem, x + 22f, 0f, 2.2f, alpha);
+                    var linha = new Rect(x + espacoDoIcone, -25, w - espacoDoIcone, 27);
+                    EscreverNaPrevia(linha, nome, tipoDaPrevia, destaque, alpha);
+                    linha.y += 23f;
+                    EscreverNaPrevia(linha, resumo, resumoDaPrevia, texto, alpha);
+                }
+                if (agenda.TemEspecial) Legenda(0, larguraEspecial, false, especial, corte);
+                if (agenda.TemRepescagem) Legenda(larguraEspecial + intervalo, larguraChance, true, chance, retorno);
+            }
+            finally { GUI.matrix = matriz; }
         }
 
         internal void Moldura(float largura, float altura, float tempo)

@@ -17,6 +17,35 @@ namespace PistasModulares
 
         internal static void Controles(OpcoesDeEventos opcoes, bool chance, bool especial)
         {
+            EditorGUILayout.LabelField("A1 · Agenda na abertura", EditorStyles.boldLabel);
+            OpcoesDaPrevia previa = opcoes.previa.Validada();
+            previa.desativada = !EditorGUILayout.ToggleLeft(new GUIContent("Event Preview",
+                "Apresenta a agenda após a abertura. Com abertura em zero ou sem eventos programados, não acrescenta tempo."),
+                !previa.desativada);
+            if (!previa.desativada)
+            {
+                EditorGUILayout.LabelField(new GUIContent("Opacidade do escurecimento (%)",
+                    "Afeta só o fundo da abertura. Em 0% não há escurecimento. A agenda e as legendas mantêm o próprio brilho."));
+                using (new EditorGUILayout.HorizontalScope())
+                {
+                    int porcentagem = EditorGUILayout.IntSlider(Mathf.RoundToInt(previa.escurecimento * 100f), 0, 95);
+                    if (GUILayout.Button(new GUIContent("Padrão", "Restaurar apenas o escurecimento para 65%."),
+                        GUILayout.Width(66f)))
+                    {
+                        porcentagem = Mathf.RoundToInt(OpcoesDaPrevia.Padrao.escurecimento * 100f);
+                        GUI.changed = true;
+                    }
+                    previa.escurecimento = porcentagem / 100f;
+                }
+                previa.entrada = EditorGUILayout.Slider("Entrada da agenda (s)", previa.entrada, .1f, 5f);
+                previa.permanencia = EditorGUILayout.Slider("Permanência (s)", previa.permanencia, .1f, 15f);
+                previa.transicao = EditorGUILayout.Slider("Transição ao HUD (s)", previa.transicao, .1f, 5f);
+                previa.escalaMaxima = EditorGUILayout.Slider(new GUIContent("Escala máxima (×)",
+                    "Ajusta a ampliação ao número de eventos e ao espaço disponível."), previa.escalaMaxima, 1.25f, 5f);
+                EditorGUILayout.LabelField($"Acrescenta {previa.Duracao:0.##} s somente com abertura e eventos programados.",
+                    EditorStyles.wordWrappedMiniLabel);
+            }
+            opcoes.previa = previa;
             if (chance)
             {
                 EditorGUILayout.LabelField("B1 · Second Chance", EditorStyles.boldLabel);

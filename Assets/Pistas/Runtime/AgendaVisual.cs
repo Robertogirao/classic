@@ -4,8 +4,40 @@ using System.Collections.Generic;
 namespace PistasModulares
 {
     [Serializable]
+    public struct OpcoesDaPrevia
+    {
+        public bool desativada;
+        public float escurecimento, entrada, permanencia, transicao, escalaMaxima;
+
+        public static OpcoesDaPrevia Padrao => new OpcoesDaPrevia
+        {
+            escurecimento = .65f, entrada = .5f, permanencia = 3.5f, transicao = .8f, escalaMaxima = 3.2f
+        };
+
+        public float Duracao => entrada + permanencia + transicao;
+
+        // Preferências gravadas antes da inclusão da prévia podem chegar com todos os campos zerados.
+        public OpcoesDaPrevia Validada()
+        {
+            var p = Padrao;
+            p.desativada = desativada;
+            if (escalaMaxima == 0 && entrada == 0 && permanencia == 0 && transicao == 0 && escurecimento == 0)
+                return p;
+            static float Limitar(float v, float padrao, float min, float max) =>
+                float.IsNaN(v) || float.IsInfinity(v) ? padrao : Math.Max(min, Math.Min(max, v));
+            p.escurecimento = Limitar(escurecimento, p.escurecimento, 0, .95f);
+            p.entrada = Limitar(entrada, p.entrada, .1f, 5f);
+            p.permanencia = Limitar(permanencia, p.permanencia, .1f, 15f);
+            p.transicao = Limitar(transicao, p.transicao, .1f, 5f);
+            p.escalaMaxima = Limitar(escalaMaxima, p.escalaMaxima, 1.25f, 5f);
+            return p;
+        }
+    }
+
+    [Serializable]
     public sealed class OpcoesDeEventos
     {
+        public OpcoesDaPrevia previa = OpcoesDaPrevia.Padrao;
         public float entrada = 2.19f;
         public float retornos = 2.91f;
         public bool retornoSimples;
@@ -50,13 +82,20 @@ namespace PistasModulares
         }
 
         internal readonly List<Marco> Marcos = new List<Marco>(5);
+        internal bool TemEspecial { get; }
+        internal bool TemRepescagem { get; }
         internal int Concluido { get; private set; }
         private float? inicioDaSaida;
 
         internal AgendaVisual(Torneio.Quadro[] plano)
         {
             foreach (var q in plano)
-                if (q.secondChance || q.Especial) Marcos.Add(new Marco(q.numero, q.secondChance));
+            {
+                if (!q.secondChance && !q.Especial) continue;
+                Marcos.Add(new Marco(q.numero, q.secondChance));
+                if (q.secondChance) TemRepescagem = true;
+                else TemEspecial = true;
+            }
         }
 
         internal EstadoDoEvento Estado(int numero, int atual)

@@ -6,6 +6,12 @@ namespace PistasModulares
     {
         private bool Visivel => !descartado && etapa != null && Event.current.type == EventType.Repaint;
 
+        internal void DesenharPrevia(Rect tela, Rect contador, int primeiraEtapa)
+        {
+            if (!descartado && fase == Fase.Previa && Event.current.type == EventType.Repaint)
+                painel.PreviaDaFaixa(tela, contador, agenda, primeiraEtapa, Time.unscaledTime, previa, (float)tempoDaPrevia);
+        }
+
         internal void DesenharFaixa(Rect contador)
         {
             if (Visivel) painel.Faixa(contador, agenda, etapa.numero, Time.unscaledTime);

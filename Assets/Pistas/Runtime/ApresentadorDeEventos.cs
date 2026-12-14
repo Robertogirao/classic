@@ -8,8 +8,10 @@ namespace PistasModulares
 {
     internal sealed partial class ApresentadorDeEventos : IDisposable
     {
-        private enum Fase { Pista, Preparando, Entrada, Roleta, Revelacao, Retornos }
+        private enum Fase { Pista, Preparando, Entrada, Roleta, Revelacao, Retornos, Previa }
         private readonly AgendaVisual agenda;
+        private readonly OpcoesDaPrevia previa;
+        private double tempoDaPrevia;
         private readonly OpcoesDeEventos opcoes;
         private readonly int semente;
         private readonly Action<string> efeito;
@@ -57,9 +59,29 @@ namespace PistasModulares
         {
             agenda = new AgendaVisual(plano);
             opcoes = config.eventos ?? new OpcoesDeEventos();
+            previa = opcoes.previa.Validada();
             this.semente = semente;
             efeito = config.aoEfeitoDeEvento;
             painel = new PainelDeEventos(config.paleta);
+        }
+
+        internal bool TemPrevia => !descartado && !previa.desativada && agenda.Marcos.Count != 0;
+
+        // A abertura continua desenhada até Preparar assumir a faixa no primeiro STAGE.
+        // O tempo avança uma vez por frame, inclusive se OnGUI receber vários Repaints.
+        internal IEnumerator ApresentarPrevia()
+        {
+            if (!TemPrevia) yield break;
+            fase = Fase.Previa;
+            tempoDaPrevia = 0;
+            float total = previa.Duracao;
+            while (!descartado && tempoDaPrevia < total)
+            {
+                yield return null;
+                if (descartado) yield break;
+                float passo = Time.captureDeltaTime > 0f ? Time.captureDeltaTime : Time.unscaledDeltaTime;
+                tempoDaPrevia += passo > 0f && !float.IsInfinity(passo) ? passo : 1f / 60f;
+            }
         }
 
         internal void Preparar(Torneio.Quadro quadro)
@@ -166,6 +188,7 @@ namespace PistasModulares
             dark = null;
             fase = Fase.Pista;
             roda = null;
+            tempoDaPrevia = 0;
             tempoDosRetornos = 0f;
             avisoDeRetorno = null;
             painel.LimparRetornos();

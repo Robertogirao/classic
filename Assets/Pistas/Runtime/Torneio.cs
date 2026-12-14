@@ -654,6 +654,13 @@ namespace PistasModulares
                     yield return IniciarApresentacao(tempoDaAbertura);
                     if (mensagem != null)
                         yield break;
+                    if (eventos != null && eventos.TemPrevia)
+                    {
+                        yield return eventos.ApresentarPrevia();
+                        if (eventos == null) yield break;
+                    }
+                    // Fechar e preparar a primeira corrida na mesma passagem, sem um quadro vazio.
+                    abertura = false;
                 }
 
                 List<ParticipanteDoTorneio> largada = PrepararLargada(sorteioDeLargada);
@@ -844,7 +851,6 @@ namespace PistasModulares
             escalaDaCapturaDaAbertura = Time.captureDeltaTime > 0f && Time.timeScale > 0f ? Time.timeScale : 0f;
             inicioDaEntradaDaAbertura = escalaDaCapturaDaAbertura > 0f ? Time.time : Time.unscaledTime;
             yield return EsperarTempoDeVideo(tempoDaAbertura);
-            abertura = false;
         }
 
         private static object EsperarTempoDeVideo(float segundos)
@@ -1194,6 +1200,7 @@ namespace PistasModulares
             float largura = Screen.width / escala;
             float altura = Screen.height / escala;
 
+            var areaDaClassificacao = new Rect(largura - 246f, 10f, 230f, 30f);
             bool pistaNaTela = mostrarQuadro && !abertura && mensagem == null;
             if (pistaNaTela)
             {
@@ -1215,7 +1222,6 @@ namespace PistasModulares
                 if (pista != null)
                 {
                     string rotuloDaClassificacao = quadro.secondChance || quadro.Especial ? "QUALIFIED" : textosEmIngles ? "qualified" : "classificadas";
-                    var areaDaClassificacao = new Rect(largura - 246f, 10f, 230f, 30f);
                     if (ZappyVisual.UsaInterfaceComMoldura)
                         InterfaceComMoldura.DesenharClassificacao(areaDaClassificacao, pista.Classificadas, pista.Vagas);
                     else if (ZappyVisual.UsaCourtsideLive)
@@ -1260,6 +1266,8 @@ namespace PistasModulares
 
             if (!abertura || ZappyVisual.Telas.abertura != PaletaDeCores.ModoDeAbertura.SoBolinhas)
                 DesenharRanking(largura, altura);
+            if (abertura && mensagem == null)
+                eventos?.DesenharPrevia(new Rect(0, 0, largura, altura), areaDaClassificacao, etapa);
             GUI.matrix = matriz;
             if (aguaDaEtapa != null && !abertura && mensagem == null)
                 aguaDaEtapa.DesenharAguaNaInterface(pistaNaTela);
