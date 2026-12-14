@@ -439,6 +439,8 @@ namespace PistasModulares
             return float.IsNaN(segundos) || float.IsInfinity(segundos) ? valor : Mathf.Max(0f, segundos);
         }
 
+        private bool abrirVisualDosEventos;
+
         private void DesenharPlanejador()
         {
             using var painel = new EditorGUILayout.VerticalScope(EditorStyles.helpBox);
@@ -454,6 +456,17 @@ namespace PistasModulares
             }
             if (EditorGUI.EndChangeCheck())
                 aviso = null;
+            if (ComEventos)
+            {
+                abrirVisualDosEventos = EditorGUILayout.Foldout(abrirVisualDosEventos, "Apresentação dos eventos", true);
+                if (abrirVisualDosEventos)
+                {
+                    EditorGUI.BeginChangeCheck();
+                    JanelaVisualDosEventos.Controles(apresentacao.eventos ??= new OpcoesDeEventos(),
+                        preverSecondChance, preverSpecialStages);
+                    if (EditorGUI.EndChangeCheck()) SalvarPreferencias();
+                }
+            }
             string nota = ComEventos ? "O plano é gerado ao iniciar. A prévia é opcional." : "";
             if (preverSpecialStages)
             {
@@ -487,7 +500,8 @@ namespace PistasModulares
             JanelaPreviaDoTorneio.Mostrar(GerarPlano(valor, out _, simulacao));
         }
 
-        private Planejador.Plano GerarPlano(int valor, out Torneio.Quadro[] classic, bool simulacao = false)
+        private Planejador.Plano GerarPlano(int valor, out Torneio.Quadro[] classic, bool simulacao = false,
+            List<Planejador.Quadro> executaveis = null)
         {
             classic = null;
             var config = new Planejador.Opcoes
@@ -543,6 +557,8 @@ namespace PistasModulares
                 if (!biblioteca.Any(q => q.Especial))
                     return Falha(restricoes);
             }
+            if (!config.Simulacao && executaveis != null)
+                executaveis.AddRange(biblioteca.Where(q => q.Especial));
             Planejador.Plano resultado = Planejador.Gerar(config, biblioteca);
             if (restricoes != null)
             {
@@ -570,7 +586,8 @@ namespace PistasModulares
 
         private Torneio.Quadro[] PrepararExecucao(int valor)
         {
-            Planejador.Plano plano = GerarPlano(valor, out Torneio.Quadro[] classic);
+            var executaveis = new List<Planejador.Quadro>();
+            Planejador.Plano plano = GerarPlano(valor, out Torneio.Quadro[] classic, executaveis: executaveis);
             if (!plano.Valido || plano.Config.Simulacao)
             {
                 aviso = plano.Erro ?? "Uma simulação do catálogo não pode ser executada.";
@@ -591,6 +608,9 @@ namespace PistasModulares
                 q.numero = e.Numero;
                 q.secondChance = e.Tipo == Planejador.Tipo.SecondChance;
                 q.elemento = e.Quadro.Elemento;
+                if (q.Especial)
+                    q.elementosDaRoleta = executaveis.Where(x => x.Aceita(e.Largada))
+                        .Select(x => x.Elemento).Distinct().ToArray();
                 q.largada = e.Largada;
                 q.vagas = e.Vagas;
                 q.ativosApos = e.Ativos;

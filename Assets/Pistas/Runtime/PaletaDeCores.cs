@@ -10,6 +10,8 @@ namespace PistasModulares
         [SerializeField] private CoresDaPista pista = new CoresDaPista();
         [SerializeField] private CoresDaOficina oficina = new CoresDaOficina();
 
+        [SerializeField] private AparenciaDosEventos eventos = new AparenciaDosEventos();
+        public AparenciaDosEventos Eventos => eventos;
         public CoresDasTelas Telas => telas;
         public CoresDaPista Pista => pista;
         public CoresDaOficina Oficina => oficina;

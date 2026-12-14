@@ -74,12 +74,18 @@ namespace PistasModulares
             public int numero;
             public bool secondChance;
             public string elemento;
+            public string[] elementosDaRoleta;
             public bool Especial => !string.IsNullOrEmpty(elemento);
             public int largada;
             public int vagas;
             public int ativosApos;
 
-            internal Quadro Copiar() => (Quadro)MemberwiseClone();
+            internal Quadro Copiar()
+            {
+                var copia = (Quadro)MemberwiseClone();
+                copia.elementosDaRoleta = (string[])elementosDaRoleta?.Clone();
+                return copia;
+            }
         }
 
         public enum EstiloDaEntrada
@@ -114,6 +120,8 @@ namespace PistasModulares
             public const float TempoPadraoDaAbertura = 2.5f;
 
             public Idioma idioma = Idioma.DoTema;
+            public OpcoesDeEventos eventos = new OpcoesDeEventos();
+            [NonSerialized] public Action<string> aoEfeitoDeEvento;
             public EstiloDaCoroa coroa;
             public Color corDoContorno = Color.white;
             public bool mostrarMolduraDaPista;
@@ -377,7 +385,7 @@ namespace PistasModulares
         private GUIStyle nomeNoGrupo;
         private GUIStyle colocacaoNoGrupo;
         private GUIStyle etapaNoCanto;
-        private GUIStyle rotuloDoEvento;
+        private ApresentadorDeEventos eventos;
         private GUIStyle classificadasNoCanto;
         private GUIStyle rotuloDaVitoria;
         private GUIStyle colocacaoDaVencedora;
@@ -390,8 +398,18 @@ namespace PistasModulares
             DontDestroyOnLoad(gameObject);
         }
 
+        private void LateUpdate() => eventos?.AtualizarDark();
+
+        private void OnDisable()
+        {
+            eventos?.Dispose();
+            eventos = null;
+        }
+
         private void OnDestroy()
         {
+            eventos?.Dispose();
+            eventos = null;
             if (anelDoZoomDaEliminacao != null)
                 Destroy(anelDoZoomDaEliminacao);
             if (sombraDoZoomDaEliminacao != null)
@@ -562,6 +580,9 @@ namespace PistasModulares
         private IEnumerator Disputar(Quadro[] quadros, int eliminacoes, int semente,
             Func<string, AsyncOperation> abrir)
         {
+            using var apresentador = quadros.Any(q => q.secondChance || q.Especial)
+                ? new ApresentadorDeEventos(quadros, apresentacao, semente) : null;
+            eventos = apresentador;
             var sorteioDeLargada = new System.Random(semente);
             int totalOriginal = participantes.Count;
             float tempoDaAbertura = apresentacao.segundosDaAbertura;
@@ -633,7 +654,8 @@ namespace PistasModulares
 
                 List<ParticipanteDoTorneio> largada = PrepararLargada(sorteioDeLargada);
                 bool iniciarSemAbertura = etapa == 1 && !mostrarAbertura;
-                bool segurarLargada = quadro.agua.Ativo || aguardarLargada || (iniciarSemAbertura &&
+                bool evento = quadro.secondChance || quadro.Especial;
+                bool segurarLargada = evento || quadro.agua.Ativo || aguardarLargada || (iniciarSemAbertura &&
                     (apresentacao.iniciarGravacao != null || apresentacao.UsaPastaDeMusicas));
                 // O plano já foi validado. No Special são 2 cortes. Na repescagem as demais já estão fora.
                 int semVaga = quadro.secondChance || quadro.Especial ? quadro.largada - quadro.vagas : eliminacoes;
@@ -644,12 +666,20 @@ namespace PistasModulares
                     InformarDivergencia();
                     yield break;
                 }
+                eventos?.Preparar(quadro);
                 mostrarQuadro = true;
                 if (iniciarSemAbertura)
                 {
                     yield return IniciarApresentacao(0f);
                     if (mensagem != null)
                         yield break;
+                }
+
+                if (evento)
+                {
+                    if (eventos == null) yield break;
+                    yield return eventos.Apresentar(cena, cameraDaPista, pista);
+                    if (eventos == null || !eventos.PodeLargar) yield break;
                 }
 
                 if (quadro.agua.Ativo && pista != null && pista.isActiveAndEnabled)
@@ -665,6 +695,7 @@ namespace PistasModulares
                 }
                 else if (aguardarLargada)
                     yield return new WaitForSecondsRealtime(espera);
+                if (evento && (eventos == null || !eventos.PodeLargar)) yield break;
                 if (segurarLargada && pista != null && pista.isActiveAndEnabled)
                     pista.SoltarLargada();
                 while (pista != null && pista.isActiveAndEnabled && !pista.RodadaConcluida)
@@ -687,8 +718,8 @@ namespace PistasModulares
                 if (quadro.secondChance)
                 {
                     Reintegrar(avancaram, totalOriginal);
-                    // Exibe brevemente as vagas preenchidas e a esteira já corrigida.
-                    yield return EsperarTempoDeVideo(0.75f);
+                    if (eventos == null) yield break;
+                    yield return eventos.ApresentarRetornos(avancaram);
                 }
                 else
                 {
@@ -697,6 +728,7 @@ namespace PistasModulares
                     Colocacao[] posicoes = OrdenarEliminadas(eliminadas, pista, avancaram.Count + 1);
                     yield return ApresentarEliminacao(posicoes, avancaram);
                 }
+                if (evento) eventos?.Concluir();
                 if (!ElencoConfere(totalOriginal, quadro.ativosApos))
                 {
                     InformarDivergencia();
@@ -1134,6 +1166,7 @@ namespace PistasModulares
             bool pistaNaTela = mostrarQuadro && !abertura && mensagem == null;
             if (pistaNaTela)
             {
+                eventos?.DesenharMoldura(largura, altura * (1f - AlturaDaFaixaDoRanking));
                 DesenharFocoDoZoomDaEliminacao(escala, altura);
                 string rotuloDaEtapa = etapa == totalEtapas
                     ? (textosEmIngles ? "FINAL STAGE" : "ETAPA FINAL")
@@ -1162,19 +1195,10 @@ namespace PistasModulares
                         GUI.Label(areaDaClassificacao,
                             $"{pista.Classificadas}/{pista.Vagas} {rotuloDaClassificacao}", classificadasNoCanto);
                     }
-                    if (quadro.secondChance || quadro.Especial)
-                    {
-                        float larguraDoEvento = quadro.Especial ? areaDaClassificacao.width : 151f;
-                        var faixa = new Rect(areaDaClassificacao.xMax - larguraDoEvento, 63f,
-                            larguraDoEvento, quadro.Especial ? 36f : 20f);
-                        Fundo(faixa, new Color(0f, 0f, 0f, 0.75f));
-                        rotuloDoEvento ??= Estilo(null, 13, Color.white);
-                        GUI.Label(faixa, quadro.Especial
-                            ? $"SPECIAL STAGE — {quadro.elemento}\nDOUBLE ELIMINATION"
-                            : "SECOND CHANCE", rotuloDoEvento);
-                    }
+                    eventos?.DesenharFaixa(areaDaClassificacao);
                 }
                 DesenharNumeros(escala, altura);
+                eventos?.DesenharApresentacao(largura, altura * (1f - AlturaDaFaixaDoRanking));
             }
             else
             {
