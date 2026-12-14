@@ -1,0 +1,14 @@
+﻿ZAPPY CLASSIC • A1 • EVENT PREVIEW
+Instalação direta no Windows
+
+1. Feche a janela Import Unity Package pelo X. Clique em Clear no Console, salve suas cenas e feche o Editor. Não abra novamente o arquivo .unitypackage.
+2. No Unity Hub, use o menu do projeto ZAPPY CLASSIC para mostrar a pasta no Explorador. Entre em Assets e depois em Pistas. Nessa pasta já devem existir Editor e Runtime. Se editou esses scripts, faça uma cópia deles antes.
+3. Extraia o novo ZIP em Downloads. Copie SOMENTE as pastas Editor e Runtime extraídas para a pasta Pistas do projeto. Mescle as pastas e escolha “Substituir os arquivos no destino”. São seis scripts. Não apague as pastas existentes nem os arquivos .meta.
+4. Para conferir, abra Conferir-A1.html em Downloads com o Chrome ou o Edge. Arraste para a página a pasta Pistas DO PROJETO. A página só lê os arquivos e não envia dados. O resultado esperado é “6 de 6 scripts atualizados”.
+5. Reabra o projeto e aguarde a compilação. Em Torneio → Abrir painel, ligue Special Stages ou Second Chance. Expanda Apresentação dos eventos. A1 · Agenda na abertura aparece acima do B1. Marque Event Preview para ver Opacidade do escurecimento (%).
+
+Se os seis scripts estiverem atualizados e o A1 ainda faltar, procure o primeiro erro vermelho no Console. Se não houver erro, clique com o botão direito na pasta Runtime em Assets/Pistas e escolha Reimport. Aguarde a compilação e repita para a pasta Editor. Feche e reabra o painel Torneio.
+
+As mensagens PackageImportTreeView dizem respeito à janela de importação. O controle “Opacidade da paleta” regula o wallpaper da pista. Ele não regula a abertura.
+
+A restauração é opcional. O ZIP Voltar-Antes-do-A1.zip tem as mesmas duas pastas com o conteúdo da versão imediatamente anterior ao Event Preview, incluindo o estado da correção dos fundos. Aplique-o da mesma forma apenas se desejar desfazer o Event Preview. O verificador passará a indicar “Versão anterior”.
