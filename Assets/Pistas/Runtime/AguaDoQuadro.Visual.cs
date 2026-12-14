@@ -53,7 +53,7 @@ namespace PistasModulares
         private MeshRenderer visualDasBolhas;
         private bool usaShaderDaAgua;
 
-        private void CriarVisual()
+        private void CriarVisual(Shader shaderWater = null)
         {
             var triangulos = new int[Segmentos * (PontosPorColuna - 1) * 6];
             var cores = new Color32[vertices.Length];
@@ -76,14 +76,14 @@ namespace PistasModulares
             malha.colors32 = cores;
             malha.triangles = triangulos;
 
-            usaShaderDaAgua = ArteDaAgua.Agua != null && ArteDaAgua.Agua.isSupported;
-            material = new Material(usaShaderDaAgua ? ArteDaAgua.Agua : ArteDaAgua.SpriteShader)
+            usaShaderDaAgua = shaderWater == null && ArteDaAgua.Agua != null && ArteDaAgua.Agua.isSupported;
+            material = new Material(shaderWater != null ? shaderWater : (usaShaderDaAgua ? ArteDaAgua.Agua : ArteDaAgua.SpriteShader))
             {
                 mainTexture = usaShaderDaAgua ? (ArteDaAgua.Reflexos ?? Texture2D.blackTexture) : Texture2D.whiteTexture,
                 renderQueue = FilaDaAgua
             };
             visual = PrepararRenderizador(gameObject, malha, material, short.MaxValue - 1);
-            if (ArteDaAgua.Bolha != null)
+            if (shaderWater == null && ArteDaAgua.Bolha != null)
                 CriarVisualDasBolhas();
         }
 
@@ -277,7 +277,7 @@ namespace PistasModulares
 
         private void OnDestroy()
         {
-            ZappyVisual.Descartar(materialDaInterface);
+            setas?.Descartar();
             ZappyVisual.Descartar(spriteDaBolhaDeAr);
             ZappyVisual.Descartar(materialDaBolhaDeAr);
             ZappyVisual.Descartar(material);

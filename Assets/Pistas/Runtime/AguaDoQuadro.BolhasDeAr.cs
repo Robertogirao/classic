@@ -25,6 +25,8 @@ namespace PistasModulares
             internal float subida;
             internal float fase;
             internal float instanteDoEstouro;
+            internal float expiraEm;
+            internal PecaWater emissor;
             internal float alturaDoUltimoAvanco;
             internal float instanteDoUltimoAvanco;
             internal Bolinha passageira;
@@ -43,18 +45,19 @@ namespace PistasModulares
         private float proximoSopro;
         private int totalDeSopros;
 
-        private void PrepararBolhasDeAr()
+        private void PrepararBolhasDeAr(int capacidade = MaximoDeBolhasDeAr, Texture2D textura = null, Shader shaderWater = null)
         {
-            Texture2D textura = Resources.Load<Texture2D>("Zappy/BolhaDeAr") ?? ArteDaAgua.Bolha;
+            if (shaderWater == null) textura = Resources.Load<Texture2D>("Zappy/BolhaDeAr") ?? ArteDaAgua.Bolha;
             if (textura == null)
                 return;
 
             spriteDaBolhaDeAr = Sprite.Create(textura, new Rect(0f, 0f, textura.width, textura.height),
                 new Vector2(0.5f, 0.5f), textura.width, 0, SpriteMeshType.FullRect);
-            materialDaBolhaDeAr = new Material(ArteDaAgua.SpriteShader) { renderQueue = FilaDaAgua + 2 };
+            materialDaBolhaDeAr = new Material(shaderWater != null ? shaderWater : ArteDaAgua.SpriteShader)
+            { renderQueue = shaderWater != null ? 3000 : FilaDaAgua + 2 };
             SortingLayer[] camadas = SortingLayer.layers;
             fisicaDasBolhas = gameObject.scene.GetPhysicsScene2D();
-            bolhasDeAr = new BolhaDeAr[MaximoDeBolhasDeAr];
+            bolhasDeAr = new BolhaDeAr[capacidade];
             for (int i = 0; i < bolhasDeAr.Length; i++)
             {
                 var suporte = new GameObject("Bolha de ar") { layer = gameObject.layer };
@@ -62,8 +65,8 @@ namespace PistasModulares
                 var visual = suporte.AddComponent<SpriteRenderer>();
                 visual.sprite = spriteDaBolhaDeAr;
                 visual.sharedMaterial = materialDaBolhaDeAr;
-                visual.sortingLayerID = camadas[camadas.Length - 1].id;
-                visual.sortingOrder = short.MaxValue;
+                visual.sortingLayerID = shaderWater != null ? 0 : camadas[camadas.Length - 1].id;
+                visual.sortingOrder = shaderWater != null ? 9 : short.MaxValue;
                 visual.enabled = false;
                 bolhasDeAr[i] = new BolhaDeAr { visual = visual };
             }
@@ -173,6 +176,7 @@ namespace PistasModulares
         {
             return bolinha.Corpo.simulated && bolinha.Corpo.bodyType == RigidbodyType2D.Dynamic &&
                 !bolinhasTransportadas.Contains(bolinha) &&
+                (water == null || PermitirCapturaWater(bolinha)) &&
                 (!recapturaApos.TryGetValue(bolinha, out float livreEm) || agora >= livreEm);
         }
 
@@ -191,6 +195,7 @@ namespace PistasModulares
                     bolha.contatosIniciais.Add(contato);
 
             bolinhasTransportadas.Add(bolinha);
+            if (water != null) passagens[bolinha.IndiceDaLargada].capturas++;
             recapturaApos.Remove(bolinha);
             Vector2 velocidade = bolinha.Corpo.linearVelocity;
             bolinha.Corpo.linearVelocity = new Vector2(velocidade.x * 0.40f, Mathf.Max(velocidade.y, 0.35f));
@@ -240,7 +245,7 @@ namespace PistasModulares
 
         private bool SubidaBloqueada(BolhaDeAr bolha, float agora)
         {
-            if (bolha.contatosIniciais.Count == 0)
+            if (water == null && bolha.contatosIniciais.Count == 0)
                 return false;
 
             // A varredura já passou. Um contato da captura volta a contar depois que a bolha se afasta dele.
@@ -254,7 +259,7 @@ namespace PistasModulares
                 bolha.alturaDoUltimoAvanco = bolha.centro.y;
                 bolha.instanteDoUltimoAvanco = agora;
             }
-            return bolha.contatosIniciais.Count > 0 && agora - bolha.instanteDoUltimoAvanco >= TempoDeSubidaBloqueada;
+            return (water != null || bolha.contatosIniciais.Count > 0) && agora - bolha.instanteDoUltimoAvanco >= TempoDeSubidaBloqueada;
         }
 
         private void ConsultarContatosDaBolha(Vector2 centro, float raio)
@@ -304,7 +309,8 @@ namespace PistasModulares
             bolinhasTransportadas.Remove(bolinha);
             if (bolinha != null)
             {
-                recapturaApos[bolinha] = agora + IntervaloParaRecaptura;
+                recapturaApos[bolinha] = agora + (water != null
+                    ? Mathf.Clamp(water.protecaoAposEstouro, .5f, 10f) : IntervaloParaRecaptura);
                 if (frear)
                 {
                     Vector2 velocidade = bolinha.Corpo.linearVelocity;

@@ -20,7 +20,7 @@ MonoBehaviour:
     configuracaoDaMecanica: {fileID: 0}
   WATER:
     disponivel: 1
-    cena: {fileID: 102900000, guid: 716b516a99f44656bc21304b5b022dce, type: 3}
+    cena: {fileID: 102900000, guid: 1918e9cc46385b43aec6b0e8659d275a, type: 3}
     minimo: 2
     maximo: 100
     configuracaoDaMecanica: {fileID: 0}
