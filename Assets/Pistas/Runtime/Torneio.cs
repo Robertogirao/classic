@@ -185,7 +185,7 @@ namespace PistasModulares
                 WallpaperDoTorneio.Aplicar(camera, cena, imagem, opacidade);
             }
 
-            private (Texture2D imagem, float opacidade) WallpaperDaPista()
+            internal (Texture2D imagem, float opacidade) WallpaperDaPista()
             {
                 PaletaDeCores.CoresDaPista cores = paleta != null ? paleta.Pista : null;
                 return cores != null && cores.wallpaper != null
@@ -334,6 +334,54 @@ namespace PistasModulares
         public static bool EmExecucao { get; private set; }
 
         private readonly List<Colocacao> ranking = new List<Colocacao>();
+        private SaidaDoRanking saidaDoRanking;
+
+        // A lista oficial é renumerada na chegada. Para a animação, conserve só a janela
+        // anterior da esteira e as posições antigas de quem ganhou o direito de voltar.
+        private sealed class SaidaDoRanking
+        {
+            internal readonly Colocacao[] antes;
+            internal readonly int[] indice, lugar;
+            internal readonly List<ParticipanteDoTorneio> emOrdem = new List<ParticipanteDoTorneio>();
+            internal readonly Rect[] origens;
+
+            internal SaidaDoRanking(List<Colocacao> eliminadas, List<ParticipanteDoTorneio> voltaram)
+            {
+                int n = Math.Min(CapacidadeDaEsteira, eliminadas.Count);
+                int primeira = eliminadas.Count - n;
+                antes = new Colocacao[n];
+                lugar = new int[n];
+                indice = new int[n];
+                var escolhidas = new HashSet<ParticipanteDoTorneio>(voltaram);
+                var casas = new Colocacao[n];
+                for (int d = 0; d < n; d++)
+                {
+                    var anterior = eliminadas[primeira + d];
+                    antes[d] = new Colocacao { participante = anterior.participante, lugar = anterior.lugar };
+                    if (escolhidas.Contains(anterior.participante)) casas[d] = anterior;
+                }
+                // Quem já deslizou para fora reaparece pela direita em casas distintas.
+                // Nenhum ícone visível de quem também voltou é deslocado.
+                int livre = 0;
+                for (int i = primeira - 1; i >= 0; i--)
+                {
+                    if (!escolhidas.Contains(eliminadas[i].participante)) continue;
+                    while (livre < n && casas[livre] != null) livre++;
+                    if (livre == n) break;
+                    casas[livre++] = eliminadas[i];
+                }
+                // Ordem espacial só para o desenho, evitando trajetórias cruzadas.
+                for (int d = n - 1; d >= 0; d--)
+                {
+                    indice[d] = -1;
+                    if (casas[d] == null) continue;
+                    indice[d] = emOrdem.Count;
+                    lugar[d] = casas[d].lugar;
+                    emOrdem.Add(casas[d].participante);
+                }
+                origens = new Rect[emOrdem.Count];
+            }
+        }
         private readonly Dictionary<Texture2D, Sprite> fotosDoTema = new Dictionary<Texture2D, Sprite>();
         private Texture2D contornoDosIcones;
         private Texture2D bolinhaDaAbertura;
@@ -428,6 +476,7 @@ namespace PistasModulares
 
         private void OnDisable()
         {
+            saidaDoRanking = null;
             RestaurarVelocidadeDaCorrida();
             eventos?.Dispose();
             eventos = null;
@@ -435,6 +484,7 @@ namespace PistasModulares
 
         private void OnDestroy()
         {
+            saidaDoRanking = null;
             RestaurarVelocidadeDaCorrida();
             eventos?.Dispose();
             eventos = null;
@@ -780,11 +830,20 @@ namespace PistasModulares
 #endif
                     yield return null;
                     if (eventos == null || !eventos.PodeLargar) yield break;
+                    if (eventos.AnimarGrupo && avancaram.Count <= CapacidadeDaEsteira)
+                    {
+                        var saida = new SaidaDoRanking(ranking, avancaram);
+                        if (saida.emOrdem.Count == avancaram.Count) saidaDoRanking = saida;
+                    }
                     Reintegrar(avancaram, totalOriginal);
 #if UNITY_EDITOR
                     eventos.Registrar(etapa, "ranking atualizado");
 #endif
-                    yield return eventos.ApresentarRetornos(avancaram);
+                    try
+                    {
+                        yield return eventos.ApresentarRetornos(saidaDoRanking?.emOrdem ?? avancaram);
+                    }
+                    finally { saidaDoRanking = null; }
                     if (eventos == null) yield break;
                 }
                 else
@@ -1242,6 +1301,12 @@ namespace PistasModulares
             bool pistaNaTela = mostrarQuadro && !abertura && mensagem == null;
             if (pistaNaTela)
             {
+                bool cobrir = eventos != null && eventos.CobrirPista;
+                if (cobrir)
+                {
+                    DesenharNumeros(escala, altura);
+                    eventos.DesenharFundoDaRoleta(largura, altura * (1f - AlturaDaFaixaDoRanking));
+                }
                 eventos?.DesenharMoldura(largura, altura * (1f - AlturaDaFaixaDoRanking));
                 DesenharFocoDoZoomDaEliminacao(escala, altura);
                 string rotuloDaEtapa = etapa == totalEtapas
@@ -1272,8 +1337,9 @@ namespace PistasModulares
                     }
                     eventos?.DesenharFaixa(areaDaClassificacao);
                 }
-                DesenharNumeros(escala, altura);
-                eventos?.DesenharApresentacao(largura, altura * (1f - AlturaDaFaixaDoRanking));
+                if (!cobrir) DesenharNumeros(escala, altura);
+                if (saidaDoRanking == null)
+                    eventos?.DesenharApresentacao(largura, altura * (1f - AlturaDaFaixaDoRanking));
             }
             else
             {
@@ -1304,6 +1370,8 @@ namespace PistasModulares
 
             if (!abertura || ZappyVisual.Telas.abertura != PaletaDeCores.ModoDeAbertura.SoBolinhas)
                 DesenharRanking(largura, altura);
+            if (pistaNaTela && saidaDoRanking != null)
+                eventos?.DesenharApresentacao(largura, altura * (1f - AlturaDaFaixaDoRanking), saidaDoRanking.origens);
             if (abertura && mensagem == null)
                 eventos?.DesenharPrevia(new Rect(0, 0, largura, altura), areaDaClassificacao, etapa);
             GUI.matrix = matriz;
@@ -1701,12 +1769,18 @@ namespace PistasModulares
             Rect faixa = DesenharFaixaDoRanking(largura, altura, terminou);
             var esteira = new EsteiraDoRanking(faixa);
             DesenharPrimeiroLugar(esteira.PrimeiroLugar);
+            float subida = saidaDoRanking != null && eventos != null ? eventos.ProgressoDaSubida : 1f;
             if (ZappyVisual.UsaInterfaceComMoldura)
             {
-                int visiveis = Mathf.Min(CapacidadeDaEsteira, ranking.Count);
+                int visiveis = subida < 1f ? saidaDoRanking.antes.Length : Mathf.Min(CapacidadeDaEsteira, ranking.Count);
                 float limite = visiveis == 0 ? faixa.xMax : esteira.Area.x + esteira.Celula(visiveis - 1).x;
                 float esquerda = esteira.PrimeiroLugar.xMax + 18f;
                 InterfaceComMoldura.DesenharRotuloDaFaixa(new Rect(esquerda, faixa.y, limite - esquerda - 16f, faixa.height));
+            }
+            if (subida < 1f)
+            {
+                DesenharSaidaDoRanking(esteira, saidaDoRanking, subida);
+                return;
             }
             if (ranking.Count == 0)
                 return;
@@ -1757,6 +1831,69 @@ namespace PistasModulares
             Icone(entradaEmDestaque.participante, new Rect(Mathf.Lerp(origem.x, destino.x, t), Mathf.Lerp(origem.y, destino.y, t),
                 Mathf.Lerp(origem.width, destino.width, t), Mathf.Lerp(origem.height, destino.height, t)),
                 descoloracao: descoloracaoDaEntrada);
+        }
+
+        private void DesenharSaidaDoRanking(EsteiraDoRanking esteira, SaidaDoRanking saida, float p)
+        {
+            float cinza = apresentacao.descolorirEliminadas ? 1f : 0f;
+            const float fechamento = .84f;
+            for (int d = 0; d < saida.antes.Length; d++)
+            {
+                Rect celula = esteira.Celula(d);
+                celula.position += esteira.Area.position;
+                int i = saida.indice[d];
+                if (i < 0 && p >= fechamento) continue;
+                Colocacao antiga = saida.antes[d];
+                bool troca = i >= 0 && antiga.participante != saida.emOrdem[i];
+                if (i < 0 || (troca && p < .08f))
+                {
+                    Rect fixa = AreaDoIconeNoRanking(celula, antiga.participante);
+                    if (troca)
+                    {
+                        saida.origens[i] = default;
+                        fixa = Redimensionar(fixa, 1f - Mathf.SmoothStep(0, 1, p / .08f));
+                    }
+                    if (fixa.height > 1f) Icone(antiga.participante, fixa, descoloracao: cinza);
+                    DesenharRotuloDoRanking(celula, antiga.lugar, pequeno);
+                    continue;
+                }
+                // A fotografia em voo será desenhada uma única vez, fora do recorte da faixa.
+                Rect origem = AreaDoIconeNoRanking(celula, saida.emOrdem[i]);
+                saida.origens[i] = troca ? Redimensionar(origem, Mathf.SmoothStep(0, 1, (p - .08f) / .08f)) : origem;
+                if (p < .32f) DesenharRotuloDoRanking(celula, saida.lugar[d], pequeno);
+            }
+
+            // Nos últimos instantes do voo, fechar as lacunas sem prolongar a apresentação.
+            if (p < fechamento) return;
+            float ajuste = Mathf.SmoothStep(0, 1, (p - fechamento) / (1f - fechamento));
+            int inicio = Mathf.Max(0, ranking.Count - CapacidadeDaEsteira);
+            for (int j = inicio; j < ranking.Count; j++)
+            {
+                var atual = ranking[j];
+                int anterior = -1;
+                for (int d = 0; d < saida.antes.Length; d++)
+                    if (saida.indice[d] < 0 && saida.antes[d].participante == atual.participante)
+                    {
+                        anterior = d;
+                        break;
+                    }
+                float destino = j - inicio;
+                Rect celula = esteira.Celula(anterior < 0 ? destino : Mathf.Lerp(anterior, destino, ajuste));
+                celula.position += esteira.Area.position;
+                Rect icone = AreaDoIconeNoRanking(celula, atual.participante);
+                if (anterior < 0) icone = Redimensionar(icone, Mathf.SmoothStep(0, 1, (ajuste - .5f) * 2f));
+                if (icone.height <= 1f) continue;
+                Icone(atual.participante, icone, descoloracao: cinza);
+                DesenharRotuloDoRanking(celula, atual.lugar, pequeno);
+            }
+
+            static Rect Redimensionar(Rect r, float fator)
+            {
+                var centro = r.center;
+                r.size *= fator;
+                r.center = centro;
+                return r;
+            }
         }
 
         private void DesenharPrimeiroLugar(Rect celula)

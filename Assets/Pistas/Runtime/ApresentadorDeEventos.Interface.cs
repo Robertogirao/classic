@@ -23,7 +23,17 @@ namespace PistasModulares
                 painel.Moldura(largura, altura, Time.unscaledTime);
         }
 
-        internal void DesenharApresentacao(float largura, float altura)
+        // Preparando também cobre um eventual frame entre a carga da cena e o início do giro.
+        internal bool CobrirPista => !descartado && roda != null &&
+            (fase == Fase.Preparando || fase == Fase.Roleta || fase == Fase.Revelacao);
+
+        internal void DesenharFundoDaRoleta(float largura, float altura)
+        {
+            if (Visivel && CobrirPista)
+                painel.FundoDaRoleta(new Rect(0, 0, largura, altura), fase == Fase.Revelacao ? Decorrido : 0f, duracao);
+        }
+
+        internal void DesenharApresentacao(float largura, float altura, Rect[] origens = null)
         {
             if (!Visivel || fase == Fase.Pista || fase == Fase.Preparando) return;
             var area = new Rect(0, 0, largura, altura);
@@ -38,9 +48,9 @@ namespace PistasModulares
                     try
                     {
                         if (avisoDeRetorno != null) painel.RetornoSimples(area, avisoDeRetorno);
-                        else painel.Retornos(area, t / duracao);
+                        else painel.Retornos(area, t / duracao, origens, ProgressoDaSubida);
 #if UNITY_EDITOR
-                        if (t > 0f) desenhouRetorno = true;
+                        if (t > 0f || ProgressoDaSubida > 0f) desenhouRetorno = true;
 #endif
                     }
                     catch (System.Exception erro) when (!(erro is ExitGUIException))

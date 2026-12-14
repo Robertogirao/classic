@@ -51,6 +51,17 @@ namespace PistasModulares
                 EditorGUILayout.LabelField("B1 · Second Chance", EditorStyles.boldLabel);
                 opcoes.entrada = Duracao("Entrada (s)", opcoes.entrada, 2.19f);
                 opcoes.retornos = Duracao("Retornados (s)", opcoes.retornos, 2.91f);
+                using (new EditorGUI.DisabledScope(opcoes.retornoSimples))
+                {
+                    EditorGUILayout.LabelField(new GUIContent("Duração da animação de retorno em grupo (s)",
+                        "Tempo total para sair do ranking, subir e recuperar a cor. Vale para uma ou várias bolinhas."));
+                    opcoes.subidaDoGrupo = EditorGUILayout.Slider(
+                        OpcoesDeEventos.Tempo(opcoes.subidaDoGrupo, OpcoesDeEventos.SubidaPadrao), .7f, 15f);
+                }
+                EditorGUILayout.LabelField(opcoes.retornoSimples
+                    ? "Desmarque Retorno simples para ver a subida em grupo."
+                    : $"Subida do grupo + leitura dos nomes (Retornados) = {opcoes.subidaDoGrupo + opcoes.retornos:0.##} s.",
+                    EditorStyles.wordWrappedMiniLabel);
                 opcoes.retornoSimples = EditorGUILayout.ToggleLeft(
                     new GUIContent("Retorno simples (diagnóstico)",
                         "Mostra apenas os números das bolinhas que voltaram. Mantém as vagas, o ranking e o tempo da tela."),
@@ -150,7 +161,15 @@ namespace PistasModulares
             Rect area = GUILayoutUtility.GetRect(0,10000,0,10000,GUILayout.ExpandWidth(true),GUILayout.ExpandHeight(true));
             if (Event.current.type != EventType.Repaint || area.height <= 1) return;
             EditorGUI.DrawRect(area, new Color32(7,25,35,255));
-            painel ??= new PainelDeEventos();
+            if (painel == null)
+            {
+                var opcoes = new Torneio.Apresentacao { paleta = JanelaPaletas.PaletaSelecionada };
+                string guid = PreferenciasDoTorneio.instance.guidDoWallpaper;
+                if (!string.IsNullOrEmpty(guid))
+                    opcoes.wallpaper = AssetDatabase.LoadAssetAtPath<Texture2D>(AssetDatabase.GUIDToAssetPath(guid));
+                painel = new PainelDeEventos(opcoes.paleta);
+                painel.PrepararFundoDaRoleta(opcoes);
+            }
             painel.PreviaElemento(area, indice, posicao, giro, revelacao);
         }
     }

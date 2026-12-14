@@ -21,7 +21,8 @@ namespace PistasModulares
         private Fase fase;
         private float inicio, duracao, escala;
         private int entrada;
-        private float tempoDosRetornos;
+        private double tempoDosRetornos;
+        private float duracaoDaSubida;
         private bool falhaAoMostrarRetornos;
         private string avisoDeRetorno;
 #if UNITY_EDITOR
@@ -54,6 +55,9 @@ namespace PistasModulares
         private bool descartado;
         internal void AtualizarDark() => dark?.Atualizar();
         internal bool PodeLargar => !descartado && fase == Fase.Pista;
+        internal bool AnimarGrupo => !descartado && !opcoes.retornoSimples;
+        internal float ProgressoDaSubida => fase == Fase.Retornos && duracaoDaSubida > 0f
+            ? (float)Math.Min(1d, tempoDosRetornos / duracaoDaSubida) : 1f;
 
         internal ApresentadorDeEventos(Torneio.Quadro[] plano, Torneio.Apresentacao config, int semente)
         {
@@ -63,6 +67,8 @@ namespace PistasModulares
             this.semente = semente;
             efeito = config.aoEfeitoDeEvento;
             painel = new PainelDeEventos(config.paleta);
+            if (agenda.TemEspecial) painel.PrepararFundoDaRoleta(config);
+            if (agenda.TemRepescagem && AnimarGrupo) painel.PrepararFiltroDoRetorno();
         }
 
         internal bool TemPrevia => !descartado && !previa.desativada && agenda.Marcos.Count != 0;
@@ -94,7 +100,7 @@ namespace PistasModulares
         }
 
         // Um relógio por apresentação, como na abertura. O tempo de carga da cena não entra na animação.
-        private float Decorrido => fase == Fase.Retornos ? tempoDosRetornos :
+        private float Decorrido => fase == Fase.Retornos ? (float)Math.Max(0d, tempoDosRetornos - duracaoDaSubida) :
             escala > 0f ? (Time.time - inicio) / escala : Time.unscaledTime - inicio;
 
         private void Iniciar(Fase proxima, float segundos, string sinal)
@@ -152,6 +158,8 @@ namespace PistasModulares
                 for (int i = 0; i < voltaram.Count; i++) numeros[i] = "#" + voltaram[i].Numero.ToString("00");
                 avisoDeRetorno = string.Join("   ", numeros);
             }
+            // Um prazo para o movimento de todas, outro para ler os nomes no centro.
+            duracaoDaSubida = simples ? 0f : OpcoesDeEventos.Tempo(opcoes.subidaDoGrupo, OpcoesDeEventos.SubidaPadrao);
             Iniciar(Fase.Retornos, OpcoesDeEventos.Tempo(opcoes.retornos, 2.91f), "BACK_IN_THE_RACE");
 #if UNITY_EDITOR
             desenhouRetorno = false;
@@ -160,7 +168,7 @@ namespace PistasModulares
 #endif
             // Um passo por frame, independente de OnGUI e da escala do relógio da física.
             // O Recorder informa a duração de cada frame capturado, quando ativo.
-            while (!descartado && !falhaAoMostrarRetornos && tempoDosRetornos < duracao)
+            while (!descartado && !falhaAoMostrarRetornos && tempoDosRetornos < (double)duracaoDaSubida + duracao)
             {
                 yield return null;
                 if (descartado) yield break;
@@ -190,6 +198,7 @@ namespace PistasModulares
             roda = null;
             tempoDaPrevia = 0;
             tempoDosRetornos = 0f;
+            duracaoDaSubida = 0f;
             avisoDeRetorno = null;
             painel.LimparRetornos();
             efeitoEscuro?.Dispose();

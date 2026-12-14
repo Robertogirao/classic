@@ -7,19 +7,53 @@ namespace PistasModulares
     public sealed partial class PainelDeEventos
     {
         private RodaElemental previa;
+        private Texture2D fundoDaRoleta;
+        private bool degradeDaRoleta;
+        private RetratosDasEliminadas filtroDoRetorno;
         public static string NomeDoElemento(int i) => RodaElemental.Nomes[i];
+
+        // Preparados junto com os outros recursos, antes de carregar a primeira pista.
+        internal void PrepararFiltroDoRetorno() => filtroDoRetorno ??= new RetratosDasEliminadas();
+
+        public void PrepararFundoDaRoleta(Torneio.Apresentacao config)
+        {
+            if (config == null || fundoDaRoleta != null) return;
+            fundoDaRoleta = config.WallpaperDaPista().imagem;
+            degradeDaRoleta = fundoDaRoleta == null;
+            if (!degradeDaRoleta) return;
+            var cores = config.paleta != null ? config.paleta.Pista : PaletaDeCores.PistaOriginal;
+            fundoDaRoleta = ZappyVisual.CriarDegrade("Fundo do giro", cores.fundoDaArena, 2, 128);
+        }
+
+        internal void FundoDaRoleta(Rect area, float desdeRevelacao, float revelacao)
+        {
+            float transicao = Mathf.Clamp(revelacao * .7f, .1f, .6f);
+            float cobertura = 1f - Suave(desdeRevelacao / transicao);
+            if (cobertura <= 0f) return;
+            Color anterior = GUI.color;
+            try
+            {
+                // A parcela transparente do wallpaper deixa passar só a base neutra, nunca o elemento.
+                GUI.color = Alfa(Tinta, cobertura);
+                GUI.DrawTexture(area, Texture2D.whiteTexture, ScaleMode.StretchToFill, true);
+                if (fundoDaRoleta == null) return;
+                GUI.color = Alfa(Color.white, .90f * cobertura);
+                GUI.DrawTexture(area, fundoDaRoleta, degradeDaRoleta ? ScaleMode.StretchToFill : ScaleMode.ScaleAndCrop, true);
+            }
+            finally { GUI.color = anterior; }
+        }
 
         private readonly struct Camada : IDisposable
         {
             private readonly Matrix4x4 matriz;
             private readonly Color cor;
 
-            internal Camada(Rect area, Texture2D sombra, float alpha)
+            internal Camada(Rect area, Texture2D sombra, float alpha, float intensidadeDaSombra = 1f)
             {
                 cor = GUI.color;
                 matriz = GUI.matrix;
                 GUI.color = Alfa(cor, alpha);
-                Pintar(area, sombra, Color.white);
+                Pintar(area, sombra, Alfa(Color.white, intensidadeDaSombra));
                 float escala = Mathf.Min(area.width / 960f, area.height / 454f);
                 GUI.matrix = matriz * Matrix4x4.TRS(
                     new Vector3(area.center.x - 480f * escala, area.center.y - 227f * escala, 0f),
@@ -148,43 +182,62 @@ namespace PistasModulares
             Texto(Centro(x, y + 22, largura - 16, 42), numeros, 23, Menta);
         }
 
-        internal void Retornos(Rect area, float progresso)
+        internal void Retornos(Rect area, float progresso, Rect[] origens = null, float subida = 1f)
         {
             if (retratos == null || area.width <= 0f || area.height <= 0f) return;
-            float t = progresso * 2.91f;
-            float visibilidade = EntradaRapida(t / .36f) * (1 - Suave((t - 2.49f) / .42f));
-            if (visibilidade <= 0f) return;
+            int n = retratos.Length;
+            bool daEsteira = origens != null && origens.Length == n;
+            float voo = Suave((subida - .16f) / .84f);
+            float cinza = 1f - Suave((subida - .24f) / .72f);
+            float t = subida + progresso * 2.91f;
+            float saida = 1f - Suave((progresso - .855f) / .145f);
+            float visibilidade = EntradaRapida(subida / .28f) * saida;
+            Color inicial = GUI.color;
             using var camada = new Camada(area, Imagem("Sombra"), visibilidade);
             Luz(480,225,640,Alfa(Menta,.12f));
             Pintar(Centro(480,68,81,65.6f),b2,Color.white);
             Texto(Centro(480,124,628,55),"BACK IN THE RACE",36,Marfim);
             Filete(155,630);
             Faiscas(480,209,410,t,Ouro,44);
-            int n = retratos.Length;
             float raio = n == 1 ? 73 : n > 4 ? 41 : 58;
-            // Uma matriz e tamanhos de fonte estáveis. Só posição, escala do retrato e alfa variam.
+            float escala = Mathf.Min(area.width / 960f, area.height / 454f);
+            float medalha = Suave((subida - .32f) / .55f);
+            float legenda = Suave((subida - .77f) / .23f);
+            // A matriz da camada é a mesma da revelação. A origem vem da esteira já em coordenadas do HUD.
             for (int i = 0; i < n; i++)
             {
-                float k = EntradaRapida((t - i * .055f) / .45f);
-                if (k <= 0f) continue;
-                float x = 480 + (i - (n - 1) * .5f) * passoDosRetratos;
-                float y = 243 + 36 * (1 - k);
-                float r = raio * (.78f + .22f * k);
                 var p = retratos[i];
+                float destino = 480 + (i - (n - 1) * .5f) * passoDosRetratos;
+                float x = destino, y = 243, r = raio;
+                if (daEsteira && voo < 1f)
+                {
+                    Rect origem = origens[i];
+                    if (origem.height < 3f) continue;
+                    x = Mathf.Lerp(480f + (origem.center.x - area.center.x) / escala, destino, voo);
+                    y = Mathf.Lerp(227f + (origem.center.y - area.center.y) / escala, 243f, voo);
+                    r = Mathf.Lerp(origem.height * .5f / escala, raio, voo);
+                }
                 Color anterior = GUI.color;
                 try
                 {
-                    GUI.color = Alfa(anterior, k);
+                    GUI.color = Alfa(inicial, saida * medalha);
                     Luz(x, y, r * 3.6f, Alfa(Menta, .49f));
                     Pintar(Centro(x,y,2*r+13,2*r+13),Imagem("Medalha"),Color.white);
-                    var imagem = Centro(x,y,2*r-4,2*r-4);
+                    GUI.color = Alfa(inicial, saida);
+                    float lado = Mathf.Lerp(2*r*(p.foto != null ? .86f : 1f), 2*r-4, voo);
+                    var imagem = Centro(x,y,lado,lado);
                     if (p.foto != null)
-                        GUI.DrawTexture(imagem, p.foto, ScaleMode.ScaleToFit, true);
+                    {
+                        Texture foto = cinza > 0f && filtroDoRetorno != null
+                            ? filtroDoRetorno.Obter(p.foto, cinza) : p.foto;
+                        GUI.DrawTexture(imagem, foto, ScaleMode.ScaleToFit, true);
+                    }
                     else
                     {
-                        Pintar(imagem, circuloDeRetorno, p.cor);
-                        Texto(imagem, p.numero, Mathf.RoundToInt(raio * .70f), Tinta);
+                        Pintar(imagem, circuloDeRetorno, RetratosDasEliminadas.Descolorir(p.cor, cinza));
+                        Texto(imagem, p.numero, Mathf.RoundToInt(Mathf.Lerp(18f, raio * .7f, voo)), Tinta);
                     }
+                    GUI.color = Alfa(inicial, saida * legenda);
                     Pintar(Centro(x,y+r,26,26),Imagem("Seta"),Color.white);
                     if (p.segunda != null)
                     {
@@ -200,7 +253,9 @@ namespace PistasModulares
 
         internal void Roleta(Rect area, RodaElemental roda, float segundos, float giro)
         {
-            using var camada = new Camada(area, Imagem("Sombra"), 1f);
+            // A antiga sombra de tela inteira encobriria o wallpaper de 90%.
+            using var camada = new Camada(area, Imagem("Sombra"), 1f, fundoDaRoleta != null ? 0f : 1f);
+            Texto(Centro(480,56,500,45),"SPECIAL STAGE",25,Tinta);
             Texto(Centro(480,54,500,45),"SPECIAL STAGE",25,Marfim);
             Luz(480,239,450,Alfa(Ouro,.24f));
             float angulo = roda.Angulo(segundos / giro);
@@ -229,7 +284,8 @@ namespace PistasModulares
             int idx = roda.Escolhido;
             Color luz = Luzes[idx];
             float t = progresso * 2.28f;
-            using var camada = new Camada(area, Imagem("Sombra"), 1 - Suave((t-1.92f)/.36f));
+            using var camada = new Camada(area, Imagem("Sombra"), 1 - Suave((t-1.92f)/.36f),
+                fundoDaRoleta != null ? Suave(progresso / .26f) : 1f);
             Filete(61,443);
             Texto(Centro(480,85,414,40),"SPECIAL STAGE",18,Marfim);
             Faiscas(480,220,315,t,luz,31);
@@ -263,6 +319,8 @@ namespace PistasModulares
             if (Event.current.type != EventType.Repaint) return;
             if (previa == null || previa.Escolhido != indice)
                 previa = new RodaElemental(NomeDoElemento(indice), RodaElemental.Nomes);
+            if (fundoDaRoleta != null)
+                FundoDaRoleta(area, Mathf.Max(0f, segundos - giro - .32f), revelacao);
             if (segundos < giro+.32f) Roleta(area,previa,segundos,giro);
             else Revelar(area,previa,Mathf.Clamp01((segundos-giro-.32f)/revelacao),30,26);
         }

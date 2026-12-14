@@ -4,7 +4,7 @@ using UnityEngine;
 
 namespace PistasModulares
 {
-    // IMGUI no mesmo espaço lógico do torneio. Nada é desenhado sobre a esteira.
+    // IMGUI no mesmo espaço lógico do torneio. Só a saída dos retornados atravessa a esteira.
     public sealed partial class PainelDeEventos : IDisposable
     {
         private readonly Dictionary<string, Texture2D> imagens = new Dictionary<string, Texture2D>();
@@ -95,6 +95,10 @@ namespace PistasModulares
             if (imagens.TryGetValue("B2", out Texture2D original) && b2 != original)
                 ZappyVisual.Descartar(b2);
             LimparRetornos();
+            filtroDoRetorno?.Dispose();
+            filtroDoRetorno = null;
+            if (degradeDaRoleta) ZappyVisual.Descartar(fundoDaRoleta);
+            fundoDaRoleta = null;
             ZappyVisual.Descartar(circuloDeRetorno);
             imagens.Clear();
             estilos.Clear();

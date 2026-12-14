@@ -40,6 +40,8 @@ namespace PistasModulares
         public OpcoesDaPrevia previa = OpcoesDaPrevia.Padrao;
         public float entrada = 2.19f;
         public float retornos = 2.91f;
+        public const float SubidaPadrao = 6f;
+        public float subidaDoGrupo = SubidaPadrao;
         public bool retornoSimples;
         public float giro = 2.5f;
         public float revelacao = 2.28f;
