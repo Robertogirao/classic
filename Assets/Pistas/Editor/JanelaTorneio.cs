@@ -228,6 +228,7 @@ namespace PistasModulares
                     apresentacao.coroa);
                 quantidade = EditorGUILayout.IntSlider("Bolinhas", Mathf.Clamp(quantidade, 2, maximo), 2, maximo);
                 eliminacoes = EditorGUILayout.IntSlider("Eliminações por rodada", eliminacoes, 1, quantidade - 1);
+                DesenharVelocidadeDaCorrida();
                 usarSementeManual = !EditorGUILayout.Toggle("Semente aleatória", !usarSementeManual);
                 if (usarSementeManual)
                     semente = EditorGUILayout.IntField("Semente do sorteio", semente);
@@ -356,6 +357,28 @@ namespace PistasModulares
 
             if (!string.IsNullOrEmpty(aviso))
                 EditorGUILayout.HelpBox(aviso, MessageType.Warning);
+        }
+
+        private void DesenharVelocidadeDaCorrida()
+        {
+            EditorGUILayout.LabelField(new GUIContent("Velocidade da corrida (%)",
+                "Vale para todas as rodadas do torneio, da largada à última vaga. A música e as apresentações mantêm o ritmo original."),
+                EditorStyles.boldLabel);
+            using (new EditorGUILayout.HorizontalScope())
+            {
+                int valor = EditorGUILayout.IntSlider(apresentacao.VelocidadeDaCorrida, 50, 100);
+                if (GUILayout.Button(new GUIContent("100%", "Restaurar a velocidade normal da corrida."), GUILayout.Width(60f)))
+                {
+                    valor = 100;
+                    GUI.changed = true;
+                }
+                apresentacao.velocidadeDaCorrida = valor;
+            }
+            int velocidade = apresentacao.VelocidadeDaCorrida;
+            EditorGUILayout.LabelField(velocidade == 100
+                ? "Ritmo normal. Em 50%, a corrida dura o dobro."
+                : $"A {velocidade}%, 10 s de corrida duram cerca de {1000f / velocidade:0.#} s.",
+                EditorStyles.wordWrappedMiniLabel);
         }
 
         private bool DesenharPastaDasMusicas()

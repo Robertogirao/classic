@@ -71,6 +71,7 @@ namespace PistasModulares
         private int chegaram;
         private int vagas;
         private float inicio;
+        private float? inicioRealDaCorrida;
         private float tempoFinal;
         private float proximaTentativaDaLargada;
         private bool avisouSobreBloqueio;
@@ -102,6 +103,10 @@ namespace PistasModulares
             }
         }
         public bool RodadaIniciada => total > 0;
+        // Ao desacelerar, as ondas e o contato das bolhas com a superfície seguem
+        // a simulação, sem salto de fase entre o enchimento e a largada.
+        internal float RelogioDoAmbiente => inicioRealDaCorrida is float origem
+            ? origem + (Time.time - inicio) : Time.unscaledTime;
         public int Classificadas => chegaram;
         public int Vagas => vagas;
         public IReadOnlyList<ParticipanteDoTorneio> Classificados => classificados;
@@ -242,11 +247,16 @@ namespace PistasModulares
             aguardandoLargada = false;
             Physics2D.SyncTransforms();
             PrepararFormacaoCompacta();
+            float escalaAnterior = Time.timeScale;
+            LargadaLiberada?.Invoke();
+            if (Time.timeScale != escalaAnterior)
+                inicioRealDaCorrida = Time.unscaledTime;
             SoltarBolinhasPendentes();
             proximaTentativaDaLargada = inicio + 0.1f;
         }
 
         public bool ChegadaFechada => total > vagas && chegaram >= vagas;
+        internal event System.Action LargadaLiberada;
         public event System.Action<bool> EstadoDaChegadaMudou;
         // Extensão local de ambiente. Sem assinantes, o fluxo da pista permanece o mesmo.
         internal bool AmbienteFireAtivo { get; set; }
@@ -331,6 +341,7 @@ namespace PistasModulares
             avisouSobreBloqueio = false;
             enchendoAntesDaLargada = false;
             aguardandoLargada = true;
+            inicioRealDaCorrida = null;
             inicio = Time.time;
             EstadoDaChegadaMudou?.Invoke(false);
             SementeDaRodada = sementeDaRodada;

@@ -138,13 +138,15 @@ namespace PistasModulares
             indices[indice++] = c;
         }
 
+        private float TempoDaSuperficie => pista != null ? pista.RelogioDoAmbiente : Time.unscaledTime;
+
         private void LateUpdate()
         {
             visual.enabled = alturaDaAgua > 0.001f;
             if (!visual.enabled)
                 return;
 
-            float tempo = Time.unscaledTime;
+            float tempo = TempoDaSuperficie;
             RegistrarEntradas(tempo);
             if (usaShaderDaAgua)
                 material.SetFloat(TempoDaAgua, tempo);

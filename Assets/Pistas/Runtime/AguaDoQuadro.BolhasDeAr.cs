@@ -241,7 +241,7 @@ namespace PistasModulares
             corpo.AddForce(aceleracao * corpo.mass, ForceMode2D.Force);
         }
 
-        private float SuperficieDaBolha(float x) => area.yMin + AlturaDaSuperficie(x - area.xMin, Time.unscaledTime);
+        private float SuperficieDaBolha(float x) => area.yMin + AlturaDaSuperficie(x - area.xMin, TempoDaSuperficie);
 
         private bool SubidaBloqueada(BolhaDeAr bolha, float agora)
         {

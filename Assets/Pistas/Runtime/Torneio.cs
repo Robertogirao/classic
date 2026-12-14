@@ -139,6 +139,9 @@ namespace PistasModulares
             public float segundosDaEntradaDasBolinhas;
             public EstiloDaEntrada estiloDaEntradaDasBolinhas;
             public float segundosDeEsperaNaLargada;
+            [Range(50, 100)] public int velocidadeDaCorrida = 100;
+            // Preferências anteriores podem chegar sem o novo campo.
+            public int VelocidadeDaCorrida => velocidadeDaCorrida <= 0 ? 100 : Mathf.Clamp(velocidadeDaCorrida, 50, 100);
             public EstiloDaVitoria animacaoDaCampea;
             public bool finalAleatorio;
             public float segundosDoZoomDaEliminacao = TempoPadraoDoZoom;
@@ -342,6 +345,8 @@ namespace PistasModulares
         private AudioDoTorneio audioDoTorneio;
         private ParticipanteDoTorneio participanteEmAudio;
         private TesteDaPista pista;
+        private float? escalaAntesDaCorrida;
+        private float escalaDaCorrida;
         private AguaDoQuadro aguaDaEtapa;
         private List<ParticipanteDoTorneio> participantes;
         private Quadro quadro;
@@ -400,14 +405,37 @@ namespace PistasModulares
 
         private void LateUpdate() => eventos?.AtualizarDark();
 
+        private void AplicarVelocidadeDaCorrida()
+        {
+            if (!isActiveAndEnabled || escalaAntesDaCorrida.HasValue || Time.timeScale <= 0f)
+                return;
+
+            // Só muda o ritmo. O passo da física e os FPS de captura continuam os do projeto.
+            escalaAntesDaCorrida = Time.timeScale;
+            escalaDaCorrida = escalaAntesDaCorrida.Value * (apresentacao.VelocidadeDaCorrida / 100f);
+            Time.timeScale = escalaDaCorrida;
+        }
+
+        private void RestaurarVelocidadeDaCorrida()
+        {
+            if (pista != null)
+                pista.LargadaLiberada -= AplicarVelocidadeDaCorrida;
+            // Respeitar uma pausa ou mudança de escala feita por outro sistema.
+            if (escalaAntesDaCorrida.HasValue && Time.timeScale == escalaDaCorrida)
+                Time.timeScale = escalaAntesDaCorrida.Value;
+            escalaAntesDaCorrida = null;
+        }
+
         private void OnDisable()
         {
+            RestaurarVelocidadeDaCorrida();
             eventos?.Dispose();
             eventos = null;
         }
 
         private void OnDestroy()
         {
+            RestaurarVelocidadeDaCorrida();
             eventos?.Dispose();
             eventos = null;
             if (anelDoZoomDaEliminacao != null)
@@ -670,54 +698,64 @@ namespace PistasModulares
                     (apresentacao.iniciarGravacao != null || apresentacao.UsaPastaDeMusicas));
                 // O plano já foi validado. No Special são 2 cortes. Na repescagem as demais já estão fora.
                 int semVaga = quadro.secondChance || quadro.Especial ? quadro.largada - quadro.vagas : eliminacoes;
-                pista.IniciarRodada(largada, semVaga, unchecked(semente + i), segurarLargada,
-                    () => apresentacao.PrepararCameraDaPista(cameraDaPista, cena), repescagem: quadro.secondChance);
-                if (pista.Vagas != quadro.vagas)
+                // A largada pode ser imediata ou adiada, inclusive durante o enchimento WATER.
+                if (apresentacao.VelocidadeDaCorrida < 100)
+                    pista.LargadaLiberada += AplicarVelocidadeDaCorrida;
+                try
                 {
-                    InformarDivergencia();
-                    yield break;
-                }
-                eventos?.Preparar(quadro);
-                mostrarQuadro = true;
-#if UNITY_EDITOR
-                if (aposRetorno) eventos?.Registrar(etapa, $"pista pronta · {largada.Count} na largada");
-#endif
-                if (iniciarSemAbertura)
-                {
-                    yield return IniciarApresentacao(0f);
-                    if (mensagem != null)
-                        yield break;
-                }
-
-                if (evento)
-                {
-                    if (eventos == null) yield break;
-                    yield return eventos.Apresentar(cena, cameraDaPista, pista);
-                    if (eventos == null || !eventos.PodeLargar) yield break;
-                }
-
-                if (quadro.agua.Ativo && pista != null && pista.isActiveAndEnabled)
-                {
-                    aguaDaEtapa = AguaDoQuadro.Criar(pista, cameraDaPista, quadro.agua);
-                    if (aguaDaEtapa == null)
+                    pista.IniciarRodada(largada, semVaga, unchecked(semente + i), segurarLargada,
+                        () => apresentacao.PrepararCameraDaPista(cameraDaPista, cena), repescagem: quadro.secondChance);
+                    if (pista.Vagas != quadro.vagas)
                     {
-                        mensagem = textosEmIngles ? $"Could not set up the water in {quadro.nome}."
-                            : $"Não foi possível preparar a água em {quadro.nome}.";
+                        InformarDivergencia();
                         yield break;
                     }
-                    yield return aguaDaEtapa.EncherAntesDaLargada(aguardarLargada ? espera : 0f);
-                }
-                else if (aguardarLargada)
-                    yield return new WaitForSecondsRealtime(espera);
-                if (evento && (eventos == null || !eventos.PodeLargar)) yield break;
+                    eventos?.Preparar(quadro);
+                    mostrarQuadro = true;
 #if UNITY_EDITOR
-                if (quadro.secondChance)
-                    eventos?.Registrar(etapa, $"largada da repescagem · {largada.Count} bolinhas · {quadro.vagas} vaga(s)", true);
+                    if (aposRetorno) eventos?.Registrar(etapa, $"pista pronta · {largada.Count} na largada");
 #endif
-                if (segurarLargada && pista != null && pista.isActiveAndEnabled)
-                    pista.SoltarLargada();
-                while (pista != null && pista.isActiveAndEnabled && !pista.RodadaConcluida)
-                    yield return null;
+                    if (iniciarSemAbertura)
+                    {
+                        yield return IniciarApresentacao(0f);
+                        if (mensagem != null)
+                            yield break;
+                    }
+
+                    if (evento)
+                    {
+                        if (eventos == null) yield break;
+                        yield return eventos.Apresentar(cena, cameraDaPista, pista);
+                        if (eventos == null || !eventos.PodeLargar) yield break;
+                    }
+
+                    if (quadro.agua.Ativo && pista != null && pista.isActiveAndEnabled)
+                    {
+                        aguaDaEtapa = AguaDoQuadro.Criar(pista, cameraDaPista, quadro.agua);
+                        if (aguaDaEtapa == null)
+                        {
+                            mensagem = textosEmIngles ? $"Could not set up the water in {quadro.nome}."
+                                : $"Não foi possível preparar a água em {quadro.nome}.";
+                            yield break;
+                        }
+                        yield return aguaDaEtapa.EncherAntesDaLargada(aguardarLargada ? espera : 0f);
+                    }
+                    else if (aguardarLargada)
+                        yield return new WaitForSecondsRealtime(espera);
+                    if (evento && (eventos == null || !eventos.PodeLargar)) yield break;
+#if UNITY_EDITOR
+                    if (quadro.secondChance)
+                        eventos?.Registrar(etapa, $"largada da repescagem · {largada.Count} bolinhas · {quadro.vagas} vaga(s)", true);
+#endif
+                    if (segurarLargada && pista != null && pista.isActiveAndEnabled)
+                        pista.SoltarLargada();
+                    while (pista != null && pista.isActiveAndEnabled && !pista.RodadaConcluida)
+                        yield return null;
+                }
+                finally
+                {
+                    RestaurarVelocidadeDaCorrida();
+                }
 
                 if (pista == null || !pista.RodadaConcluida)
                 {
