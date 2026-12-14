@@ -505,7 +505,7 @@ namespace PistasModulares
             return foto;
         }
 
-        private static Texture2D CriarTexturaCircular(string nome, float raioInterno)
+        internal static Texture2D CriarTexturaCircular(string nome, float raioInterno)
         {
             const int tamanho = 128;
             const float raioExterno = 0.495f;
@@ -608,6 +608,10 @@ namespace PistasModulares
                     InformarDivergencia();
                     yield break;
                 }
+                bool aposRetorno = i > 0 && quadros[i - 1].secondChance;
+#if UNITY_EDITOR
+                if (aposRetorno) eventos?.Registrar(etapa, $"carregando {quadro.nome}");
+#endif
                 AsyncOperation carga = null;
                 try
                 {
@@ -660,7 +664,7 @@ namespace PistasModulares
                 // O plano já foi validado. No Special são 2 cortes. Na repescagem as demais já estão fora.
                 int semVaga = quadro.secondChance || quadro.Especial ? quadro.largada - quadro.vagas : eliminacoes;
                 pista.IniciarRodada(largada, semVaga, unchecked(semente + i), segurarLargada,
-                    () => apresentacao.PrepararCameraDaPista(cameraDaPista, cena));
+                    () => apresentacao.PrepararCameraDaPista(cameraDaPista, cena), repescagem: quadro.secondChance);
                 if (pista.Vagas != quadro.vagas)
                 {
                     InformarDivergencia();
@@ -668,6 +672,9 @@ namespace PistasModulares
                 }
                 eventos?.Preparar(quadro);
                 mostrarQuadro = true;
+#if UNITY_EDITOR
+                if (aposRetorno) eventos?.Registrar(etapa, $"pista pronta · {largada.Count} na largada");
+#endif
                 if (iniciarSemAbertura)
                 {
                     yield return IniciarApresentacao(0f);
@@ -696,6 +703,10 @@ namespace PistasModulares
                 else if (aguardarLargada)
                     yield return new WaitForSecondsRealtime(espera);
                 if (evento && (eventos == null || !eventos.PodeLargar)) yield break;
+#if UNITY_EDITOR
+                if (quadro.secondChance)
+                    eventos?.Registrar(etapa, $"largada da repescagem · {largada.Count} bolinhas · {quadro.vagas} vaga(s)", true);
+#endif
                 if (segurarLargada && pista != null && pista.isActiveAndEnabled)
                     pista.SoltarLargada();
                 while (pista != null && pista.isActiveAndEnabled && !pista.RodadaConcluida)
@@ -717,9 +728,19 @@ namespace PistasModulares
                 }
                 if (quadro.secondChance)
                 {
+                    // O FixedUpdate da chegada ainda tem objetos agendados para Destroy.
+                    // Termine esse frame antes de atualizar a esteira e apresentar as fotos.
+#if UNITY_EDITOR
+                    eventos?.Registrar(etapa, $"chegada validada · {avancaram.Count} retorno(s)");
+#endif
+                    yield return null;
+                    if (eventos == null || !eventos.PodeLargar) yield break;
                     Reintegrar(avancaram, totalOriginal);
-                    if (eventos == null) yield break;
+#if UNITY_EDITOR
+                    eventos.Registrar(etapa, "ranking atualizado");
+#endif
                     yield return eventos.ApresentarRetornos(avancaram);
+                    if (eventos == null) yield break;
                 }
                 else
                 {
@@ -729,6 +750,16 @@ namespace PistasModulares
                     yield return ApresentarEliminacao(posicoes, avancaram);
                 }
                 if (evento) eventos?.Concluir();
+                if (quadro.secondChance)
+                {
+                    // Destroy é adiado até o fim do frame. Não abra outra cena com os
+                    // renderizadores da repescagem ainda na fila de destruição.
+#if UNITY_EDITOR
+                    eventos?.Registrar(etapa, "retorno encerrado e DARK desativada");
+#endif
+                    yield return null;
+                    if (eventos == null) yield break;
+                }
                 if (!ElencoConfere(totalOriginal, quadro.ativosApos))
                 {
                     InformarDivergencia();

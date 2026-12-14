@@ -12,7 +12,11 @@ namespace PistasModulares
         private readonly ArteDeEvento[] entradas = new ArteDeEvento[7];
         private readonly ArteDeEvento[] elementos = new ArteDeEvento[6];
         private readonly Texture2D[] setores = new Texture2D[6], simbolos = new Texture2D[6];
-        private readonly Texture2D b2;
+        private readonly Texture2D b2, circuloDeRetorno;
+        private static readonly string[] RecursosFixos = {
+            "B2", "Medalha", "Seta", "Luz", "Sombra", "Brilho", "Concluido", "Roleta",
+            "Asas", "Faixa", "Pulso", "Lateral", "Centro", "Aro", "Ponteiro", "Agua", "Fluxo"
+        };
         internal readonly AparenciaDosEventos Cores;
         internal Texture2D Simbolo => b2;
         internal Texture2D Iluminacao => Imagem("Lateral");
@@ -33,20 +37,25 @@ namespace PistasModulares
             Color linear = baseDaPista.linear;
             float luz = linear.r * .2126f + linear.g * .7152f + linear.b * .0722f;
             Penumbra = Mathf.Clamp(.47f + .66f * Mathf.Sqrt(luz), .50f, .83f);
+            // Todas as texturas ficam prontas antes da primeira cena. Nenhum Resources.Load no Repaint.
+            foreach (string recurso in RecursosFixos) Carregar(recurso);
             b2 = ComporSimbolo(Imagem("B2"));
+            circuloDeRetorno = Torneio.CriarTexturaCircular("Bolinha dos retornados", 0f);
             for (int i = 2; i <= 6; i++) entradas[i] = ArteDeEvento.Buscar("Entradas/" + i);
             for (int i = 0; i < 6; i++)
             {
                 elementos[i] = ArteDeEvento.Buscar("Elementos/" + RodaElemental.Nomes[i]);
-                setores[i] = Imagem("Setor" + i);
-                simbolos[i] = Imagem("Simbolo" + i);
+                setores[i] = Carregar("Setor" + i);
+                simbolos[i] = Carregar("Simbolo" + i);
             }
         }
 
         internal bool EntradaPronta(int indice) => indice == 1 ||
             (indice > 1 && indice <= 6 && entradas[indice] != null && entradas[indice].Pronta);
 
-        private Texture2D Imagem(string nome)
+        private Texture2D Imagem(string nome) => imagens[nome];
+
+        private Texture2D Carregar(string nome)
         {
             if (!imagens.TryGetValue(nome, out Texture2D textura))
             {
@@ -85,6 +94,8 @@ namespace PistasModulares
         {
             if (imagens.TryGetValue("B2", out Texture2D original) && b2 != original)
                 ZappyVisual.Descartar(b2);
+            LimparRetornos();
+            ZappyVisual.Descartar(circuloDeRetorno);
             imagens.Clear();
             estilos.Clear();
         }

@@ -8,6 +8,7 @@ namespace PistasModulares
     {
         public float entrada = 2.19f;
         public float retornos = 2.91f;
+        public bool retornoSimples;
         public float giro = 2.5f;
         public float revelacao = 2.28f;
         public int entradaManual; // zero = automática, 1..6 = ficha

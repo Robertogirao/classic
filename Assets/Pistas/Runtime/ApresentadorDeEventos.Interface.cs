@@ -28,7 +28,21 @@ namespace PistasModulares
                     painel.Entrada(area, entrada, etapa.largada, etapa.vagas, t / duracao);
                     break;
                 case Fase.Retornos:
-                    painel.Retornos(area, retornos, t / duracao);
+                    if (falhaAoMostrarRetornos) break;
+                    try
+                    {
+                        if (avisoDeRetorno != null) painel.RetornoSimples(area, avisoDeRetorno);
+                        else painel.Retornos(area, t / duracao);
+#if UNITY_EDITOR
+                        if (t > 0f) desenhouRetorno = true;
+#endif
+                    }
+                    catch (System.Exception erro) when (!(erro is ExitGUIException))
+                    {
+                        // Um recurso inválido não pode travar a progressão ou encher o log a cada Repaint.
+                        falhaAoMostrarRetornos = true;
+                        Debug.LogWarning("[SC04] Falha no desenho de retorno. " + erro.Message);
+                    }
                     break;
                 case Fase.Roleta:
                     painel.Roleta(area, roda, t, duracao - .32f);

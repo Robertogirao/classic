@@ -60,6 +60,7 @@ namespace PistasModulares
         private readonly Dictionary<ParticipanteDoTorneio, double> distanciasDasEliminadas =
             new Dictionary<ParticipanteDoTorneio, double>();
         private bool emTorneio;
+        private bool corridaDeRetorno;
         private bool aguardandoLargada;
         private bool temLimitesDaArena;
         private Rect limitesDaArena;
@@ -216,9 +217,10 @@ namespace PistasModulares
         }
 
         internal void IniciarRodada(IReadOnlyList<ParticipanteDoTorneio> participantes, int eliminacoes, int sementeDaRodada,
-            bool aguardarLargada, System.Action prepararCamera)
+            bool aguardarLargada, System.Action prepararCamera, bool repescagem = false)
         {
             emTorneio = true;
+            corridaDeRetorno = repescagem;
             Largar(participantes.Count, sementeDaRodada, participantes, eliminacoes, aguardarLargada, prepararCamera);
         }
 
@@ -803,7 +805,9 @@ namespace PistasModulares
                 tempoFinal = Time.time - inicio;
                 if (ChegadaFechada)
                 {
-                    if (emTorneio && total - vagas > 1)
+                    // Na repescagem a ordem de quem ficou fora já está definida no ranking.
+                    // Nenhuma dessas bolinhas recebe uma nova colocação na chegada.
+                    if (emTorneio && !corridaDeRetorno && total - vagas > 1)
                         MedirDistanciasDasEliminadas();
                     foreach (Bolinha eliminada in emPista)
                         if (eliminada != null)

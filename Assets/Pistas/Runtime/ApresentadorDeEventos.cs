@@ -19,7 +19,35 @@ namespace PistasModulares
         private Fase fase;
         private float inicio, duracao, escala;
         private int entrada;
-        private IReadOnlyList<ParticipanteDoTorneio> retornos;
+        private float tempoDosRetornos;
+        private bool falhaAoMostrarRetornos;
+        private string avisoDeRetorno;
+#if UNITY_EDITOR
+        private bool desenhouRetorno;
+        private string arquivoDeDiagnostico;
+        // Arquivo pequeno por repescagem. Nunca grava dentro de OnGUI ou FixedUpdate.
+        internal void Registrar(int numero, string ponto, bool iniciar = false)
+        {
+            string linha = $"[SC04] STAGE {numero} · {ponto}";
+            Debug.Log(linha);
+            try
+            {
+                if (iniciar)
+                {
+                    arquivoDeDiagnostico = null;
+                    string raiz = System.IO.Path.GetDirectoryName(Application.dataPath);
+                    if (string.IsNullOrEmpty(raiz)) return;
+                    string pasta = System.IO.Path.Combine(raiz, "Logs");
+                    System.IO.Directory.CreateDirectory(pasta);
+                    arquivoDeDiagnostico = System.IO.Path.Combine(pasta, "Classic-SC04.log");
+                    System.IO.File.WriteAllText(arquivoDeDiagnostico, linha + Environment.NewLine);
+                }
+                else if (arquivoDeDiagnostico != null)
+                    System.IO.File.AppendAllText(arquivoDeDiagnostico, linha + Environment.NewLine);
+            }
+            catch (Exception) { arquivoDeDiagnostico = null; } // Diagnóstico opcional, inclusive com disco cheio.
+        }
+#endif
         private PulsoEsmeralda dark;
         private bool descartado;
         internal void AtualizarDark() => dark?.Atualizar();
@@ -44,7 +72,8 @@ namespace PistasModulares
         }
 
         // Um relógio por apresentação, como na abertura. O tempo de carga da cena não entra na animação.
-        private float Decorrido => escala > 0f ? (Time.time - inicio) / escala : Time.unscaledTime - inicio;
+        private float Decorrido => fase == Fase.Retornos ? tempoDosRetornos :
+            escala > 0f ? (Time.time - inicio) / escala : Time.unscaledTime - inicio;
 
         private void Iniciar(Fase proxima, float segundos, string sinal)
         {
@@ -82,9 +111,47 @@ namespace PistasModulares
         internal IEnumerator ApresentarRetornos(IReadOnlyList<ParticipanteDoTorneio> voltaram)
         {
             if (descartado) yield break;
-            retornos = voltaram;
+            // Só guarda dados visuais. O desenho não consulta a cena nem o ranking.
+            tempoDosRetornos = 0f;
+            falhaAoMostrarRetornos = false;
+            bool simples = opcoes.retornoSimples;
+            if (!simples)
+            {
+                try { painel.PrepararRetornos(voltaram); }
+                catch (Exception erro)
+                {
+                    simples = true;
+                    Debug.LogWarning("[SC04] Usando retorno simples. " + erro.Message);
+                }
+            }
+            if (simples)
+            {
+                var numeros = new string[voltaram.Count];
+                for (int i = 0; i < voltaram.Count; i++) numeros[i] = "#" + voltaram[i].Numero.ToString("00");
+                avisoDeRetorno = string.Join("   ", numeros);
+            }
             Iniciar(Fase.Retornos, OpcoesDeEventos.Tempo(opcoes.retornos, 2.91f), "BACK_IN_THE_RACE");
-            while (!descartado && Decorrido < duracao) yield return null;
+#if UNITY_EDITOR
+            desenhouRetorno = false;
+            bool registrouDesenho = false;
+            Registrar(etapa.numero, simples ? "aviso simples preparado" : "retratos preparados");
+#endif
+            // Um passo por frame, independente de OnGUI e da escala do relógio da física.
+            // O Recorder informa a duração de cada frame capturado, quando ativo.
+            while (!descartado && !falhaAoMostrarRetornos && tempoDosRetornos < duracao)
+            {
+                yield return null;
+                if (descartado) yield break;
+#if UNITY_EDITOR
+                if (desenhouRetorno && !registrouDesenho)
+                {
+                    Registrar(etapa.numero, "primeiro desenho do retorno concluído");
+                    registrouDesenho = true;
+                }
+#endif
+                float passo = Time.captureDeltaTime > 0f ? Time.captureDeltaTime : Time.unscaledDeltaTime;
+                tempoDosRetornos += passo > 0f && !float.IsInfinity(passo) ? passo : 1f / 60f;
+            }
         }
 
         internal void Concluir()
@@ -95,11 +162,14 @@ namespace PistasModulares
 
         private void LimparEtapa()
         {
-            dark?.Dispose();
+            var efeitoEscuro = dark;
             dark = null;
-            retornos = null;
-            roda = null;
             fase = Fase.Pista;
+            roda = null;
+            tempoDosRetornos = 0f;
+            avisoDeRetorno = null;
+            painel.LimparRetornos();
+            efeitoEscuro?.Dispose();
         }
 
         public void Dispose()

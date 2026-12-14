@@ -22,6 +22,10 @@ namespace PistasModulares
                 EditorGUILayout.LabelField("B1 · Second Chance", EditorStyles.boldLabel);
                 opcoes.entrada = Duracao("Entrada (s)", opcoes.entrada, 2.19f);
                 opcoes.retornos = Duracao("Retornados (s)", opcoes.retornos, 2.91f);
+                opcoes.retornoSimples = EditorGUILayout.ToggleLeft(
+                    new GUIContent("Retorno simples (diagnóstico)",
+                        "Mostra apenas os números das bolinhas que voltaram. Mantém as vagas, o ranking e o tempo da tela."),
+                    opcoes.retornoSimples);
                 var rotulos = new List<string> { "Automática" };
                 var valores = new List<int> { 0 };
                 for (int i=1;i<=6;i++)

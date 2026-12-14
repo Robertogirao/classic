@@ -91,48 +91,112 @@ namespace PistasModulares
             Texto(Centro(556,342,189,30),vagas+(vagas==1?" RETURN SPOT":" RETURN SPOTS"),18,Menta);
         }
 
-        internal void Retornos(Rect area, IReadOnlyList<ParticipanteDoTorneio> lista, float progresso)
+        private readonly struct RetratoDeRetorno
         {
+            internal readonly Texture2D foto;
+            internal readonly Color cor;
+            internal readonly string numero, primeira, segunda;
+            internal readonly int fonte;
+            internal readonly float largura;
+
+            internal RetratoDeRetorno(ParticipanteDoTorneio participante, int total, float passo)
+            {
+                foto = participante.Foto != null ? participante.Foto.texture : null;
+                cor = participante.Cor;
+                numero = participante.Numero.ToString("00");
+                string nome = string.IsNullOrWhiteSpace(participante.Nome)
+                    ? "RACER " + numero : participante.Nome.Trim();
+                largura = total == 1 ? 440 : Mathf.Min(192, passo - 5);
+                primeira = nome;
+                segunda = null;
+                fonte = total > 4 ? 15 : 19;
+                if (total < 4 || nome.Length <= 12) return;
+                int meio = nome.Length / 2;
+                int esquerda = nome.LastIndexOf(' ', meio);
+                int direita = nome.IndexOf(' ', meio);
+                int corte = esquerda < 0 ? direita : direita < 0 || meio - esquerda <= direita - meio ? esquerda : direita;
+                if (corte < 1 || corte >= nome.Length - 1) return;
+                primeira = nome.Substring(0, corte).TrimEnd();
+                segunda = nome.Substring(corte + 1).TrimStart();
+                fonte = 16;
+            }
+        }
+
+        private RetratoDeRetorno[] retratos;
+        private float passoDosRetratos;
+
+        internal void PrepararRetornos(IReadOnlyList<ParticipanteDoTorneio> lista)
+        {
+            LimparRetornos();
+            if (lista == null || lista.Count == 0) return;
+            int n = lista.Count;
+            passoDosRetratos = Mathf.Min(205, 835f / n);
+            var dados = new RetratoDeRetorno[n];
+            for (int i = 0; i < n; i++)
+                dados[i] = new RetratoDeRetorno(lista[i], n, passoDosRetratos);
+            retratos = dados;
+        }
+
+        internal void LimparRetornos() => retratos = null;
+
+        internal void RetornoSimples(Rect area, string numeros)
+        {
+            float x = area.center.x, y = area.center.y;
+            float largura = Mathf.Min(640, area.width - 24);
+            Pintar(Centro(x, y, largura, 110), Texture2D.whiteTexture, Tinta);
+            Texto(Centro(x, y - 22, largura - 16, 48), "BACK IN THE RACE", 30, Marfim);
+            Texto(Centro(x, y + 22, largura - 16, 42), numeros, 23, Menta);
+        }
+
+        internal void Retornos(Rect area, float progresso)
+        {
+            if (retratos == null || area.width <= 0f || area.height <= 0f) return;
             float t = progresso * 2.91f;
-            using var camada = new Camada(area, Imagem("Sombra"),
-                EntradaRapida(t / .36f) * (1 - Suave((t - 2.49f) / .42f)));
+            float visibilidade = EntradaRapida(t / .36f) * (1 - Suave((t - 2.49f) / .42f));
+            if (visibilidade <= 0f) return;
+            using var camada = new Camada(area, Imagem("Sombra"), visibilidade);
             Luz(480,225,640,Alfa(Menta,.12f));
             Pintar(Centro(480,68,81,65.6f),b2,Color.white);
             Texto(Centro(480,124,628,55),"BACK IN THE RACE",36,Marfim);
             Filete(155,630);
             Faiscas(480,209,410,t,Ouro,44);
-            int n = lista.Count;
-            float passo = Mathf.Min(205,835f/n);
-            for (int i=0;i<n;i++)
+            int n = retratos.Length;
+            float raio = n == 1 ? 73 : n > 4 ? 41 : 58;
+            // Uma matriz e tamanhos de fonte estáveis. Só posição, escala do retrato e alfa variam.
+            for (int i = 0; i < n; i++)
             {
-                ParticipanteDoTorneio p = lista[i];
                 float k = EntradaRapida((t - i * .055f) / .45f);
                 if (k <= 0f) continue;
-                float r = (n==1 ? 73 : n>4 ? 41 : 58) * (.78f + .22f*k);
-                using var item = new Camada(480+(i-(n-1)*.5f)*passo,243+36*(1-k),0,k);
-                Luz(0,0,r*3.6f,Alfa(Menta,.49f));
-                Pintar(Centro(0,0,2*r+13,2*r+13),Imagem("Medalha"),Color.white);
-                var retrato = Centro(0,0,2*r-4,2*r-4);
-                if (p.Foto != null)
-                    GUI.DrawTexture(retrato,p.Foto.texture,ScaleMode.ScaleToFit,true);
-                else
+                float x = 480 + (i - (n - 1) * .5f) * passoDosRetratos;
+                float y = 243 + 36 * (1 - k);
+                float r = raio * (.78f + .22f * k);
+                var p = retratos[i];
+                Color anterior = GUI.color;
+                try
                 {
-                    Pintar(retrato,Texture2D.whiteTexture,p.Cor,r);
-                    Texto(retrato,p.Numero.ToString("00"),Mathf.RoundToInt(r*.77f),Tinta);
+                    GUI.color = Alfa(anterior, k);
+                    Luz(x, y, r * 3.6f, Alfa(Menta, .49f));
+                    Pintar(Centro(x,y,2*r+13,2*r+13),Imagem("Medalha"),Color.white);
+                    var imagem = Centro(x,y,2*r-4,2*r-4);
+                    if (p.foto != null)
+                        GUI.DrawTexture(imagem, p.foto, ScaleMode.ScaleToFit, true);
+                    else
+                    {
+                        Pintar(imagem, circuloDeRetorno, p.cor);
+                        Texto(imagem, p.numero, Mathf.RoundToInt(raio * .70f), Tinta);
+                    }
+                    Pintar(Centro(x,y+r,26,26),Imagem("Seta"),Color.white);
+                    if (p.segunda != null)
+                    {
+                        Texto(Centro(x,y+r+31,p.largura,26),p.primeira,p.fonte,Color.white);
+                        Texto(Centro(x,y+r+50,p.largura,26),p.segunda,p.fonte,Color.white);
+                    }
+                    else Texto(Centro(x,y+r+34,p.largura,33),p.primeira,p.fonte,Color.white);
                 }
-                Pintar(Centro(0,r,26,26),Imagem("Seta"),Color.white);
-                string nome = string.IsNullOrWhiteSpace(p.Nome) ? "RACER "+p.Numero.ToString("00") : p.Nome;
-                float w = n == 1 ? 440 : Mathf.Min(192,passo-5);
-                if (n >= 4 && nome.Length > 12 && nome.Contains(" "))
-                {
-                    int meio = nome.Length/2, a = nome.LastIndexOf(' ',meio), b = nome.IndexOf(' ',meio);
-                    int pos = a<0?b:b<0||meio-a<=b-meio?a:b;
-                    Texto(Centro(0,r+31,w,26),nome.Substring(0,pos),16,Color.white);
-                    Texto(Centro(0,r+50,w,26),nome.Substring(pos+1),16,Color.white);
-                }
-                else Texto(Centro(0,r+34,w,33),nome,n>4?15:19,Color.white);
+                finally { GUI.color = anterior; }
             }
         }
+
 
         internal void Roleta(Rect area, RodaElemental roda, float segundos, float giro)
         {
