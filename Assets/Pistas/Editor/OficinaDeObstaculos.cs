@@ -146,6 +146,8 @@ namespace PistasModulares
                 GUILayout.FlexibleSpace();
                 if (GUILayout.Button("WATER", EditorStyles.toolbarButton))
                     OficinaWater.Abrir();
+                if (GUILayout.Button("FIRE", EditorStyles.toolbarButton))
+                    OficinaFire.Abrir();
                 if (GUILayout.Button("Enquadrar", EditorStyles.toolbarButton))
                     enquadrar = true;
                 encaixarNaGrade = GUILayout.Toggle(encaixarNaGrade, "Encaixar na grade", EditorStyles.toolbarButton);

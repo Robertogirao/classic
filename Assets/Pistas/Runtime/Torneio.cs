@@ -1274,6 +1274,7 @@ namespace PistasModulares
             {
                 if (bolinha == null || bolinha.Participante == null || bolinha.Participante.Foto != null)
                     continue;
+                if (quadro?.elemento == "FIRE" && !bolinha.gameObject.activeSelf) continue;
                 Vector3 ponto = cameraDaPista.WorldToScreenPoint(bolinha.transform.position);
                 if (ponto.z > 0f)
                 {

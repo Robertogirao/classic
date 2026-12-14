@@ -248,6 +248,20 @@ namespace PistasModulares
 
         public bool ChegadaFechada => total > vagas && chegaram >= vagas;
         public event System.Action<bool> EstadoDaChegadaMudou;
+        // Extensão local de ambiente. Sem assinantes, o fluxo da pista permanece o mesmo.
+        internal bool AmbienteFireAtivo { get; set; }
+        internal event System.Action DepoisDasChegadas;
+        internal event System.Action<Bolinha, bool> ChegadaConfirmada;
+        internal event System.Action<Bolinha> Recolocada;
+        internal int SementeDaRodada { get; private set; }
+
+        internal void SuspenderParaRenascimento(Bolinha bolinha)
+        {
+            if (!emPista.Contains(bolinha) || RodadaConcluida) return;
+            retornosPendentes.Remove(bolinha);
+            toquesNoAmarelo.Remove(bolinha);
+            GuardarBolinha(bolinha);
+        }
 
         public void Configurar(Bolinha prefab, Transform pontoDeLargada)
         {
@@ -319,6 +333,7 @@ namespace PistasModulares
             aguardandoLargada = true;
             inicio = Time.time;
             EstadoDaChegadaMudou?.Invoke(false);
+            SementeDaRodada = sementeDaRodada;
             sorteioDeLargada = new System.Random(sementeDaRodada);
             largada.TryGetComponent(out largadaCompacta);
             temFormacaoCompacta = false;
@@ -439,12 +454,12 @@ namespace PistasModulares
         }
 
         private bool TentarSoltarBolinha(Bolinha bolinha, Vector3 preferida, int indice, Vector2? evitar,
-            out Vector3 destino, bool procurarAlternativa = true, bool pontoUnico = false)
+            out Vector3 destino, bool procurarAlternativa = true, bool pontoUnico = false, bool exigirLivre = false)
         {
             Rect? area = temLimitesDaArena ? (pontoUnico ? limitesDaArena : areaDeLargada) : (Rect?)null;
             Rigidbody2D corpo = bolinha.Corpo;
             if (!espacoDaLargada.TentarEncontrar(bolinha.Circulo, preferida, espacoEntreBolinhas, area, evitar,
-                    out destino, procurarAlternativa, pontoUnico))
+                    out destino, procurarAlternativa, pontoUnico, exigirLivre))
             {
                 if (!procurarAlternativa)
                     return false;
@@ -593,6 +608,7 @@ namespace PistasModulares
                 return;
             }
 
+            DepoisDasChegadas?.Invoke();
             if (temLimitesDaArena || retornoSeParada > 0f)
                 AgendarRetornosAutomaticos();
 
@@ -655,12 +671,14 @@ namespace PistasModulares
                         evitar = (Vector2)CentroNaLargada(lugarOriginal);
                 }
 
-                if (!TentarSoltarBolinha(bolinha, preferida, lugarDoRetorno, evitar, out Vector3 destino, pontoUnico: pontoUnico))
+                if (!TentarSoltarBolinha(bolinha, preferida, lugarDoRetorno, evitar, out Vector3 destino, pontoUnico: pontoUnico,
+                        exigirLivre: AmbienteFireAtivo && !bolinha.Corpo.simulated))
                 {
                     retornosPendentes[pendentes++] = bolinha;
                     continue;
                 }
 
+                Recolocada?.Invoke(bolinha);
                 if (pontoUnico)
                     RevelarMarcadorDoRenascimento();
                 else if (indicadorDaLargada != null && !ocultarIndicadorDaLargada)
@@ -801,11 +819,13 @@ namespace PistasModulares
 
         public void RegistrarChegada(Bolinha bolinha)
         {
+            if (AmbienteFireAtivo && bolinha != null && !bolinha.Corpo.simulated) return;
             if (aguardandoLargada || chegaram >= vagas || !emPista.Remove(bolinha))
                 return;
 
             Vector3 origem = PosicaoDaBolinha(bolinha);
             int indice = bolinha.IndiceDaLargada;
+            ChegadaConfirmada?.Invoke(bolinha, chegaram + 1 == vagas);
             chegaram++;
             if (bolinha.Participante != null)
                 classificados.Add(bolinha.Participante);

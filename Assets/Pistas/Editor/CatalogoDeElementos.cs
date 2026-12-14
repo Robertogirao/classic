@@ -36,7 +36,7 @@ namespace PistasModulares
         [SerializeField] private Ficha EARTH = new Ficha();
 
         // Uma inspeção isolada por cena no planejamento, nunca no OnGUI ou durante a corrida.
-        private static string ErroDaCena(string caminho)
+        private static string ErroDaCena(string caminho, string elemento)
         {
             Scene cena = default;
             try
@@ -48,6 +48,17 @@ namespace PistasModulares
                 if (raizes.SelectMany(r => r.GetComponentsInChildren<TesteDaPista>())
                     .Count(t => t.Configurada) != 1)
                     return "é necessário um único Teste da pista ativo com modelo e largada";
+                var fogo = raizes.SelectMany(r => r.GetComponentsInChildren<ArenaFire>()).ToArray();
+                if (elemento == nameof(FIRE))
+                {
+                    if (fogo.Length != 1 || !fogo[0].isActiveAndEnabled || fogo[0].efeitos == null ||
+                        !fogo[0].TryGetComponent(out TesteDaPista pista) || !pista.Configurada ||
+                        raizes.Any(r => r.GetComponentInChildren<ArenaWater>() != null ||
+                            r.GetComponentInChildren<PecaWater>() != null))
+                        return "FIRE exige uma Arena Fire ativa na pista, atlas Brasa e nenhuma peça WATER";
+                }
+                else if (fogo.Length > 0 || raizes.Any(r => r.GetComponentInChildren<PecaFire>() != null))
+                    return "cena reservada a FIRE";
                 if (!raizes.SelectMany(r => r.GetComponentsInChildren<Chegada>()).Any(c =>
                     c.isActiveAndEnabled && c.GetComponents<Collider2D>().Any(col => col.enabled && col.isTrigger)))
                     return "falta uma chegada ativa com gatilho";
@@ -105,7 +116,7 @@ namespace PistasModulares
                     || fichas.Count(f => f.dados != null && f.dados.disponivel && f.dados.cena == ficha.cena) > 1)
                     erro = "a cena precisa ser exclusiva";
                 else
-                    erro = ErroDaCena(caminho);
+                    erro = ErroDaCena(caminho, item.nome);
 
                 if (erro != null)
                     rejeitadas.Add($"{item.nome} ({erro})");

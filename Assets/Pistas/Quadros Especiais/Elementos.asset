@@ -13,8 +13,8 @@ MonoBehaviour:
   m_Name: Elementos
   m_EditorClassIdentifier: Assembly-CSharp-Editor::PistasModulares.CatalogoDeElementos
   FIRE:
-    disponivel: 0
-    cena: {fileID: 0}
+    disponivel: 1
+    cena: {fileID: 102900000, guid: 6b9773fb2155527aa6e7aded57359c53, type: 3}
     minimo: 2
     maximo: 100
     configuracaoDaMecanica: {fileID: 0}

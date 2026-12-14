@@ -99,6 +99,12 @@ namespace PistasModulares
 
         private void Salvar(Scene cena, bool comoNovo)
         {
+            if (cena.GetRootGameObjects().Any(r => r.GetComponentInChildren<ArenaFire>(true) != null ||
+                                                   r.GetComponentInChildren<PecaFire>(true) != null))
+            {
+                EditorUtility.DisplayDialog("FIRE", "Salve os quadros FIRE em Pistas → FIRE → Oficina e quadros.", "OK");
+                return;
+            }
             if (cena.GetRootGameObjects().Any(r => r.GetComponentInChildren<ArenaWater>(true) != null ||
                                                    r.GetComponentInChildren<PecaWater>(true) != null))
             {
